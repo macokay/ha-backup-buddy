@@ -1,0 +1,22 @@
+configuration:
+  receive:
+    name: Receive backups
+    description: Let your friend store backups here.
+  receive_password:
+    name: Password for your friend
+    description: At least 12 characters. Your friend types it into the WebDAV integration.
+  quota_gb:
+    name: Size limit (GB)
+    description: Receiving pauses above this size.
+  send_to:
+    name: Send to
+    description: Your friend's address, for example 100.64.0.10:8080. Leave empty if you only receive.
+  hostname:
+    name: Device name
+    description: The name this add-on gets in Tailscale.
+  auth_key:
+    name: Tailscale auth key (optional)
+    description: Leave empty to log in with the link on the status page.
+  tag:
+    name: Tailscale tag (optional)
+    description: For example tag:backup. The tag must exist in the network's access rules.

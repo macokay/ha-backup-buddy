@@ -1,0 +1,22 @@
+configuration:
+  receive:
+    name: Modtag backups
+    description: Lad din ven gemme backups her.
+  receive_password:
+    name: Kodeord til din ven
+    description: Mindst 12 tegn. Din ven skriver det i WebDAV-integrationen.
+  quota_gb:
+    name: Grænse (GB)
+    description: Modtagelsen holder pause over denne størrelse.
+  send_to:
+    name: Send til
+    description: Din vens adresse, fx 100.64.0.10:8080. Lad feltet være tomt, hvis du kun modtager.
+  hostname:
+    name: Enhedsnavn
+    description: Navnet add-on'en får i Tailscale.
+  auth_key:
+    name: Tailscale auth key (valgfri)
+    description: Lad feltet være tomt, og log ind med linket på statussiden.
+  tag:
+    name: Tailscale tag (valgfrit)
+    description: Fx tag:backup. Tagget skal findes i netværkets adgangsregler.

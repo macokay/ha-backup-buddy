@@ -1,0 +1,33 @@
+name: Backup Buddy
+version: "0.1.0"
+slug: backup_buddy
+description: Swap encrypted Home Assistant backups with a friend over Tailscale.
+url: https://github.com/macokay/ha-backup-buddy
+arch:
+  - amd64
+  - aarch64
+startup: application
+boot: auto
+ingress: true
+ingress_port: 8099
+panel_icon: mdi:swap-horizontal-circle
+panel_admin: true
+options:
+  receive: true
+  receive_password: ""
+  quota_gb: 10
+  send_to: ""
+  hostname: backup-buddy
+  auth_key: ""
+  tag: ""
+schema:
+  receive: bool
+  receive_password: password?
+  quota_gb: int(1,1000)
+  send_to: str?
+  hostname: match(^[a-z0-9-]{1,63}$)
+  auth_key: password?
+  tag: match(^(tag:[A-Za-z0-9-]+)?$)?
+backup_exclude:
+  - "*/inbox"
+  - "*/inbox/*"
