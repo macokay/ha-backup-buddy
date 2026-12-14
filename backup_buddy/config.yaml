@@ -18,16 +18,20 @@ options:
   quota_gb: 10
   send_to: ""
   hostname: backup-buddy
-  auth_key: ""
-  tag: ""
+  receive_auth_key: ""
+  receive_tag: tag:backup-inbox
+  send_auth_key: ""
+  send_tag: tag:backup-sender
 schema:
   receive: bool
   receive_password: password?
   quota_gb: int(1,1000)
   send_to: str?
   hostname: match(^[a-z0-9-]{1,63}$)
-  auth_key: password?
-  tag: match(^(tag:[A-Za-z0-9-]+)?$)?
+  receive_auth_key: password?
+  receive_tag: match(^(tag:[A-Za-z0-9-]+)?$)?
+  send_auth_key: password?
+  send_tag: match(^(tag:[A-Za-z0-9-]+)?$)?
 backup_exclude:
   - "*/inbox"
   - "*/inbox/*"

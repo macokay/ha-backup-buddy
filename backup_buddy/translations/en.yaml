@@ -14,9 +14,15 @@ configuration:
   hostname:
     name: Device name
     description: The name this add-on gets in Tailscale.
-  auth_key:
-    name: Tailscale auth key (optional)
-    description: Leave empty to log in with the link on the status page.
-  tag:
-    name: Tailscale tag (optional)
-    description: For example tag:backup. The tag must exist in the network's access rules.
+  receive_auth_key:
+    name: Receive auth key (optional)
+    description: For your own network. Leave empty to log in with the link on the status page.
+  receive_tag:
+    name: Receive tag
+    description: Tag of the receiving device. It must exist in your network's access rules.
+  send_auth_key:
+    name: Send auth key
+    description: An auth key your friend creates in their network, with the tag below.
+  send_tag:
+    name: Send tag
+    description: Tag of the sending device in your friend's network.

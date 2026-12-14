@@ -13,9 +13,10 @@ Offsite backup without a cloud service, and without opening your network to each
 
 ## How it stays closed
 
-The add-on runs its own Tailscale node in userspace mode. It does not use host networking, publishes no
-ports and maps none of your folders. From the other side only the backup port answers, behind a
-password. If you only send, the node refuses all inbound connections.
+You receive in your own Tailscale network and send into your friend's, each through a separate node in
+userspace mode. The add-on does not use host networking, publishes no ports and maps none of your
+folders. Only the backup port of the receiving node answers, behind a password. The sending node refuses
+all inbound connections.
 
 A security hole in Tailscale, rclone or socat could still give code execution inside the container,
 which has ordinary network access from your Home Assistant.

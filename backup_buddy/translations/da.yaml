@@ -14,9 +14,15 @@ configuration:
   hostname:
     name: Enhedsnavn
     description: Navnet add-on'en får i Tailscale.
-  auth_key:
-    name: Tailscale auth key (valgfri)
-    description: Lad feltet være tomt, og log ind med linket på statussiden.
-  tag:
-    name: Tailscale tag (valgfrit)
-    description: Fx tag:backup. Tagget skal findes i netværkets adgangsregler.
+  receive_auth_key:
+    name: Auth key til at modtage (valgfri)
+    description: Til dit eget netværk. Lad feltet være tomt, og log ind med linket på statussiden.
+  receive_tag:
+    name: Tag til at modtage
+    description: Modtager-enhedens tag. Det skal findes i dit netværks adgangsregler.
+  send_auth_key:
+    name: Auth key til at sende
+    description: En auth key, din ven laver i sit netværk, med tagget nedenfor.
+  send_tag:
+    name: Tag til at sende
+    description: Sender-enhedens tag i din vens netværk.

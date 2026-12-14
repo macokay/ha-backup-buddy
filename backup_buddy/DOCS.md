@@ -4,33 +4,41 @@ Two friends each keep the other's encrypted Home Assistant backup offsite.
 
 ## Set up
 
-Both of you install the add-on. Pick one Tailscale network for the two add-ons: one of yours, or a
-new free one used only for this.
+You each **receive in your own** Tailscale network and **send into your friend's**. A problem in one
+network then stops one direction only.
 
-1. **Configuration:** set a *password for your friend*. Start the add-on.
-2. **Open Web UI:** click the login link and approve the device in the chosen network.
-   In the Tailscale admin console, turn **key expiry off** for the device.
-3. The page now shows **your address**. Give it, and your password, to your friend.
-4. Put your friend's address in **Send to** and restart.
-5. The page now shows a URL. Add the **WebDAV** integration with that URL, user `backup` and your
-   **friend's** password.
-6. **Settings > System > Backups:** choose the WebDAV location and turn **encryption** on.
+Both of you do the following.
+
+1. Add the access rule to your network (below).
+2. In the Tailscale admin console, create an auth key with the tag `tag:backup-sender` (one use only)
+   and give it to your friend.
+3. **Configuration:** turn *Receive backups* on, set a *password for your friend*, and start.
+4. **Open Web UI:** under *Receive*, click the login link and approve the device in your network.
+   The page then shows **your address**. Give it, and your password, to your friend.
+5. Put your friend's address in **Send to** and their key in **Send auth key**. Restart.
+6. The page shows a URL under *Send*. Add the **WebDAV** integration with that URL, user `backup` and
+   your **friend's** password.
+7. **Settings > System > Backups:** choose the WebDAV location and turn **encryption** on.
    Save your encryption key somewhere else than the places your backups go.
 
-Only one direction wanted? The receiver turns on *Receive backups*. The sender turns it off and only
-fills in *Send to*; its Tailscale node then refuses every inbound connection.
+Only one direction wanted? The receiver skips *Send to*. The sender turns *Receive backups* off.
 
 ## Access rules
 
-With the default Tailscale rules everything in the network can reach everything else. To limit it, tag
-the devices and allow only port 8080:
+Your friend's sending device sits in your network, so limit what it can reach:
 
 ```json
-"tagOwners": { "tag:backup": ["autogroup:admin"] },
-"grants": [ { "src": ["tag:backup"], "dst": ["tag:backup"], "ip": ["tcp:8080"] } ]
+"tagOwners": {
+  "tag:backup-inbox": ["autogroup:admin"],
+  "tag:backup-sender": ["autogroup:admin"]
+},
+"grants": [ { "src": ["tag:backup-sender"], "dst": ["tag:backup-inbox"], "ip": ["tcp:8080"] } ]
 ```
 
-Remove or narrow any wider rule, or this one changes nothing.
+Check that no other rule gives tagged devices more, for example a rule with `"src": ["*"]`.
+
+**Use the auth key, not the login link, for your friend's sender.** The key fixes the tag. A device
+approved without a tag gets the same access as you have.
 
 ## Restore
 

@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Backup Buddy: swap encrypted Home Assistant backups with a friend over Tailscale.
 
-The add-on runs its own Tailscale node in userspace mode, so inbound tailnet traffic
-only ever reaches this container's 127.0.0.1. The status page and the send port listen
-on the container's Home Assistant network address and are not reachable from the tailnet.
+Receiving and sending each use their own Tailscale node in userspace mode, usually in two
+different networks: you receive in your own, and send into your friend's. Inbound tailnet
+traffic only ever reaches this container's 127.0.0.1, and the sending node refuses all of
+it. The status page and the send port listen on the container's Home Assistant network
+address and are not reachable from either tailnet.
 """
 
 import html
@@ -23,8 +25,6 @@ from urllib.parse import parse_qs, quote, unquote, urlsplit
 
 DATA = Path("/data")
 INBOX = DATA / "inbox"
-TS_SOCKET = "/tmp/tailscaled.sock"
-TS = ["tailscale", f"--socket={TS_SOCKET}"]
 USER = "backup"
 RECEIVE_PORT = 8080
 SEND_PORT = 8081
@@ -35,12 +35,15 @@ TARGET_RE = re.compile(r"^([A-Za-z0-9][A-Za-z0-9.-]{0,252})(?::(\d{1,5}))?$")
 TEXT = {
     "en": {
         "title": "Backup Buddy",
-        "state": "Status",
+        "receive": "Receive",
+        "send": "Send",
         "running": "Connected",
-        "login": "Not connected yet. Open this link and approve the device in the network you want to join:",
         "starting": "Starting",
+        "login_receive": "Not connected. Open this link and approve the device in your own network:",
+        "login_send": "Not connected. Ask your friend for an auth key with the tag {tag} and put it in “Send auth key”.",
+        "login_link": "Or give your friend this link. Your friend must check that the device gets the tag:",
         "give": "Give this address to your friend (their “Send to”):",
-        "webdav": "For your own backups, add the WebDAV integration with this URL, user “backup” and your friend's password:",
+        "webdav": "Add the WebDAV integration with this URL, user “backup” and your friend's password:",
         "send_on": "Sending to",
         "nothing": "Turn on “Receive backups” or fill in “Send to” in the add-on configuration.",
         "need_password": "Receiving needs a password of at least 12 characters. Set it in the add-on configuration.",
@@ -56,12 +59,15 @@ TEXT = {
     },
     "da": {
         "title": "Backup Buddy",
-        "state": "Status",
+        "receive": "Modtag",
+        "send": "Send",
         "running": "Forbundet",
-        "login": "Ikke forbundet endnu. Åbn dette link, og godkend enheden i det netværk, den skal være med i:",
         "starting": "Starter",
+        "login_receive": "Ikke forbundet. Åbn dette link, og godkend enheden i dit eget netværk:",
+        "login_send": "Ikke forbundet. Bed din ven om en auth key med tagget {tag}, og sæt den i “Auth key til at sende”.",
+        "login_link": "Eller giv din ven dette link. Din ven skal tjekke, at enheden får tagget:",
         "give": "Giv din ven denne adresse (vennens “Send til”):",
-        "webdav": "Til dine egne backups: tilføj WebDAV-integrationen med denne adresse, brugeren “backup” og din vens kodeord:",
+        "webdav": "Tilføj WebDAV-integrationen med denne adresse, brugeren “backup” og din vens kodeord:",
         "send_on": "Sender til",
         "nothing": "Slå “Modtag backups” til, eller udfyld “Send til” i add-on'ens konfiguration.",
         "need_password": "Modtagelse kræver et kodeord på mindst 12 tegn. Sæt det i add-on'ens konfiguration.",
@@ -110,6 +116,73 @@ def log(message):
     print(message, flush=True)
 
 
+class Node:
+    """One userspace tailscaled with its own state, socket and network."""
+
+    def __init__(self, role, hostname, auth_key, tag, shields_up):
+        self.role = role
+        self.hostname = hostname
+        self.auth_key = auth_key
+        self.tag = tag
+        self.shields_up = shields_up
+        self.socket = f"/tmp/tailscaled-{role}.sock"
+        self.cli = ["tailscale", f"--socket={self.socket}"]
+        self.process = None
+        self.announced = None
+
+    def status(self):
+        result = subprocess.run([*self.cli, "status", "--json"], capture_output=True, text=True, timeout=20)
+        try:
+            return json.loads(result.stdout)
+        except ValueError:
+            return {}
+
+    def start(self):
+        state_dir = DATA / f"ts-{self.role}"
+        state_dir.mkdir(parents=True, exist_ok=True)
+        self.process = subprocess.Popen(
+            [
+                "tailscaled",
+                "--tun=userspace-networking",
+                "--port=0",
+                f"--statedir={state_dir}",
+                f"--socket={self.socket}",
+            ],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        time.sleep(3)
+        command = [
+            *self.cli,
+            "up",
+            "--reset",
+            f"--hostname={self.hostname}",
+            "--accept-routes=false",
+            "--accept-dns=false",
+            "--ssh=false",
+            f"--shields-up={'true' if self.shields_up else 'false'}",
+        ]
+        if self.tag:
+            command.append(f"--advertise-tags={self.tag}")
+        if self.auth_key and self.status().get("BackendState") == "NeedsLogin":
+            key_file = Path(f"/tmp/authkey-{self.role}")
+            key_file.write_text(self.auth_key)
+            key_file.chmod(0o600)
+            command.append(f"--auth-key=file:{key_file}")
+        # "up" waits until somebody has approved the login, so it runs on its own.
+        subprocess.Popen(command)
+
+    def announce(self):
+        state = self.status()
+        if state.get("BackendState") == "Running":
+            message = f"{self.role}: connected as {state['Self']['TailscaleIPs'][0]}"
+        else:
+            message = state.get("AuthURL") and f"{self.role}: log in here: {state['AuthURL']}"
+        if message and message != self.announced:
+            log(message)
+            self.announced = message
+
+
 class Buddy:
     def __init__(self, options):
         self.receive = bool(options.get("receive"))
@@ -118,53 +191,32 @@ class Buddy:
         self.target = parse_target(options.get("send_to"))
         if options.get("send_to") and not self.target:
             log(f"'Send to' is not a valid host:port: {options['send_to']!r}")
-        self.hostname = options.get("hostname") or "backup-buddy"
-        self.auth_key = options.get("auth_key") or ""
-        self.tag = options.get("tag") or ""
+        hostname = options.get("hostname") or "backup-buddy"
+        self.nodes = {}
+        if self.receive:
+            self.nodes["receive"] = Node(
+                "receive",
+                hostname,
+                options.get("receive_auth_key") or "",
+                options.get("receive_tag") or "",
+                shields_up=False,
+            )
+        if self.target:
+            # Shields up: nothing in the friend's network can connect to this node.
+            self.nodes["send"] = Node(
+                "send",
+                f"{hostname}-send",
+                options.get("send_auth_key") or "",
+                options.get("send_tag") or "",
+                shields_up=True,
+            )
         self.address = socket.gethostbyname(socket.gethostname())
-        self.tailscaled = None
         self.webdav = None
         self.forwarder = None
 
     @property
     def can_receive(self):
         return self.receive and len(self.password) >= 12
-
-    def status(self):
-        result = subprocess.run([*TS, "status", "--json"], capture_output=True, text=True, timeout=20)
-        try:
-            return json.loads(result.stdout)
-        except ValueError:
-            return {}
-
-    def start_tailscale(self):
-        (DATA / "ts").mkdir(parents=True, exist_ok=True)
-        self.tailscaled = subprocess.Popen(
-            ["tailscaled", "--tun=userspace-networking", f"--statedir={DATA / 'ts'}", f"--socket={TS_SOCKET}"],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-        )
-        time.sleep(3)
-        command = [
-            *TS,
-            "up",
-            "--reset",
-            f"--hostname={self.hostname}",
-            "--accept-routes=false",
-            "--accept-dns=false",
-            "--ssh=false",
-            # Without "receive" nothing in the tailnet may connect to this node at all.
-            f"--shields-up={'false' if self.receive else 'true'}",
-        ]
-        if self.tag:
-            command.append(f"--advertise-tags={self.tag}")
-        if self.auth_key and self.status().get("BackendState") == "NeedsLogin":
-            key_file = Path("/tmp/authkey")
-            key_file.write_text(self.auth_key)
-            key_file.chmod(0o600)
-            command.append(f"--auth-key=file:{key_file}")
-        # "up" waits until somebody has approved the login, so it runs on its own.
-        subprocess.Popen(command)
 
     def start_webdav(self):
         INBOX.mkdir(parents=True, exist_ok=True)
@@ -184,25 +236,23 @@ class Buddy:
                 "-t",
                 "60",
                 f"TCP-LISTEN:{SEND_PORT},bind={self.address},fork,reuseaddr",
-                f"EXEC:tailscale --socket={TS_SOCKET} nc {host} {port}",
+                f"EXEC:tailscale --socket={self.nodes['send'].socket} nc {host} {port}",
             ]
         )
 
     def run(self):
-        self.start_tailscale()
+        for node in self.nodes.values():
+            node.start()
         if self.receive and not self.can_receive:
             log("Receiving needs a password of at least 12 characters.")
         if self.target:
             self.start_forwarder()
         server = ThreadingHTTPServer((self.address, PAGE_PORT), make_handler(self))
         threading.Thread(target=server.serve_forever, daemon=True).start()
-        announced = None
         while True:
-            for child in (self.tailscaled, self.forwarder):
+            for child in (*(n.process for n in self.nodes.values()), self.forwarder, self.webdav):
                 if child and child.poll() is not None:
                     sys.exit(f"{child.args[0]} stopped")
-            if self.webdav and self.webdav.poll() is not None:
-                sys.exit("rclone stopped")
             if self.can_receive:
                 full = used_bytes() > self.quota
                 if full and self.webdav:
@@ -212,12 +262,8 @@ class Buddy:
                     self.webdav = None
                 elif not full and not self.webdav:
                     self.start_webdav()
-            state = self.status()
-            running = state.get("BackendState") == "Running"
-            message = f"Connected as {state['Self']['TailscaleIPs'][0]}" if running else state.get("AuthURL") and f"Log in here: {state['AuthURL']}"
-            if message and message != announced:
-                log(message)
-                announced = message
+            for node in self.nodes.values():
+                node.announce()
             time.sleep(10)
 
 
@@ -263,9 +309,11 @@ def make_handler(buddy):
                     target.unlink()
                     log(f"Deleted {target.name}")
             elif path == "/logout":
-                subprocess.run([*TS, "logout"], timeout=30)
-                log("Logged out, restarting is needed to log in again.")
-                os.kill(os.getpid(), signal.SIGTERM)
+                node = buddy.nodes.get(form.get("role", [""])[0])
+                if node:
+                    subprocess.run([*node.cli, "logout"], timeout=30)
+                    log(f"{node.role}: logged out, restarting is needed to log in again.")
+                    os.kill(os.getpid(), signal.SIGTERM)
             self.send_response(303)
             self.send_header("Location", "./")
             self.end_headers()
@@ -285,9 +333,41 @@ def make_handler(buddy):
     return Handler
 
 
+def node_section(buddy, node, t):
+    esc = html.escape
+    state = node.status()
+    running = state.get("BackendState") == "Running"
+    parts = [f"<h2>{esc(t[node.role])}</h2>"]
+    if running:
+        parts.append(f"<p>{esc(t['running'])}</p>")
+    elif state.get("AuthURL"):
+        url = esc(state["AuthURL"])
+        link = f"<a href='{url}' target='_blank' rel='noreferrer'>{url}</a>"
+        if node.role == "receive":
+            parts.append(f"<p>{esc(t['login_receive'])}<br>{link}</p>")
+        else:
+            parts.append(f"<p>{esc(t['login_send'].format(tag=node.tag or 'tag:backup-sender'))}</p>")
+            parts.append(f"<p>{esc(t['login_link'])}<br>{link}</p>")
+    else:
+        parts.append(f"<p>{esc(t['starting'])}</p>")
+    if node.role == "receive" and running and buddy.can_receive:
+        ip = state["Self"]["TailscaleIPs"][0]
+        parts.append(f"<p>{esc(t['give'])}<br><code>{esc(ip)}:{RECEIVE_PORT}</code></p>")
+    if node.role == "send":
+        url = f"http://{socket.gethostname()}:{SEND_PORT}"
+        parts.append(f"<p>{esc(t['webdav'])}<br><code>{esc(url)}</code><br>")
+        parts.append(f"{esc(t['send_on'])} {esc(buddy.target[0])}:{buddy.target[1]}</p>")
+    if running:
+        confirm = esc(json.dumps(t["logout_confirm"]), quote=True)
+        parts.append(
+            f"<form method='post' action='logout' onsubmit=\"return confirm({confirm})\">"
+            f"<input type='hidden' name='role' value='{node.role}'><button>{esc(t['logout'])}</button></form>"
+        )
+    return "".join(parts)
+
+
 def render(buddy, t):
     esc = html.escape
-    state = buddy.status()
     parts = [
         "<!doctype html><meta charset='utf-8'><meta name='viewport' content='width=device-width'>",
         "<style>body{font-family:system-ui;max-width:44rem;margin:1.5rem auto;padding:0 1rem;color-scheme:light dark}",
@@ -295,21 +375,7 @@ def render(buddy, t):
         "td{padding:.3rem .6rem .3rem 0;vertical-align:middle;word-break:break-all}form{display:inline}</style>",
         f"<h1>{esc(t['title'])}</h1>",
     ]
-    running = state.get("BackendState") == "Running"
-    if running:
-        ip = state["Self"]["TailscaleIPs"][0]
-        parts.append(f"<p><b>{esc(t['state'])}:</b> {esc(t['running'])}</p>")
-        if buddy.can_receive:
-            parts.append(f"<p>{esc(t['give'])}<br><code>{esc(ip)}:{RECEIVE_PORT}</code></p>")
-    elif state.get("AuthURL"):
-        url = esc(state["AuthURL"])
-        parts.append(f"<p>{esc(t['login'])}<br><a href='{url}' target='_blank' rel='noreferrer'>{url}</a></p>")
-    else:
-        parts.append(f"<p><b>{esc(t['state'])}:</b> {esc(t['starting'])}</p>")
-    if buddy.target:
-        url = f"http://{socket.gethostname()}:{SEND_PORT}"
-        parts.append(f"<p>{esc(t['webdav'])}<br><code>{esc(url)}</code><br>")
-        parts.append(f"{esc(t['send_on'])} {esc(buddy.target[0])}:{buddy.target[1]}</p>")
+    parts.extend(node_section(buddy, node, t) for node in buddy.nodes.values())
     if not buddy.receive and not buddy.target:
         parts.append(f"<p>{esc(t['nothing'])}</p>")
     if buddy.receive and not buddy.can_receive:
@@ -334,12 +400,6 @@ def render(buddy, t):
                 f"<input type='hidden' name='name' value='{name}'><button>{esc(t['delete'])}</button></form></td></tr>"
             )
         parts.append("</table>")
-    if running:
-        confirm = esc(json.dumps(t["logout_confirm"]), quote=True)
-        parts.append(
-            f"<p><form method='post' action='logout' onsubmit=\"return confirm({confirm})\">"
-            f"<button>{esc(t['logout'])}</button></form></p>"
-        )
     return "".join(parts)
 
 
@@ -349,7 +409,7 @@ def main():
     try:
         buddy.run()
     finally:
-        for child in (buddy.forwarder, buddy.webdav, buddy.tailscaled):
+        for child in (buddy.forwarder, buddy.webdav, *(n.process for n in buddy.nodes.values())):
             if child and child.poll() is None:
                 child.terminate()
 
