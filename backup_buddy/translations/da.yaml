@@ -26,3 +26,18 @@ configuration:
   send_tag:
     name: Tag til at sende
     description: Sender-enhedens tag i din vens netværk.
+  name:
+    name: Dit navn
+    description: "Din ven ser det i invitationen."
+  invite_key:
+    name: Nøgle til din ven
+    description: "Tailscale auth key, der kommer med i din invitationskode."
+  invite_tag:
+    name: Tag til din ven
+    description: "Tag på din vens enhed i dit netværk."
+  send_password:
+    name: Din vens kodeord
+    description: "Udfyldes fra din vens kode."
+  buddy_name:
+    name: Din vens navn
+    description: "Udfyldes fra din vens kode."

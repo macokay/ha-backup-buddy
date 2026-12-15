@@ -26,3 +26,18 @@ configuration:
   send_tag:
     name: Send tag
     description: Tag of the sending device in your friend's network.
+  name:
+    name: Your name
+    description: "Your friend sees it in the invitation."
+  invite_key:
+    name: Key for your friend
+    description: "Tailscale auth key that goes into your invitation code."
+  invite_tag:
+    name: Tag for your friend
+    description: "Tag of your friend's device in your network."
+  send_password:
+    name: Your friend's password
+    description: "Filled in from your friend's code."
+  buddy_name:
+    name: Your friend's name
+    description: "Filled in from your friend's code."

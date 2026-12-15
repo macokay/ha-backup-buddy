@@ -2,12 +2,12 @@
 
 <img src="backup_buddy/icon.png" width="96" alt="">
 
-A Home Assistant add-on for swapping encrypted backups with a friend over Tailscale.
+A Home Assistant add-on and integration for swapping encrypted backups with a friend over Tailscale.
 Offsite backup without a cloud service, and without opening your network to each other.
 
-- Login by link, no keys to copy
-- Send, receive, or both
-- Status page with the addresses to type in, what is stored, download and delete
+- Set up on one page: send, receive, or both
+- One invitation code instead of addresses and passwords
+- Discovered by Home Assistant, shown as its own backup location
 - Size limit, so a friend cannot fill your disk
 - Danish and English
 
@@ -23,10 +23,13 @@ which has ordinary network access from your Home Assistant.
 
 ## Install
 
-1. **Settings > Add-ons > Add-on store > ⋮ > Repositories**, add `https://github.com/macokay/ha-backup-buddy`.
-2. Install **Backup Buddy**, then follow its **Documentation** tab ([same text](backup_buddy/DOCS.md)).
+1. In HACS, add `https://github.com/macokay/ha-backup-buddy` as a custom repository of the type
+   **Integration**, install **Backup Buddy** and restart Home Assistant.
+2. Under **Settings > Add-ons > Add-on store > ⋮ > Repositories**, add the same address.
+3. Install the **Backup Buddy** add-on, then follow its **Documentation** tab ([same text](backup_buddy/DOCS.md)).
 
-Needs Home Assistant OS or Supervised, and a Tailscale account.
+Needs Home Assistant 2026.11 or newer, on Home Assistant OS or Supervised.
+A Tailscale account is only needed to receive.
 
 ## License
 

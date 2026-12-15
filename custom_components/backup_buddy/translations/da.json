@@ -1,0 +1,33 @@
+{
+  "config": {
+    "flow_title": "Backup Buddy",
+    "step": {
+      "confirm": {
+        "title": "Tilføj Backup Buddy",
+        "description": "Alt er sat op i add-on'en. Tilføj den, og slå den til under Indstillinger > System > Backup."
+      },
+      "reconfigure": {
+        "title": "Sprog",
+        "data": {
+          "language": "Sprog på entiteternes navne"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Add-on'en svarer ikke."
+    },
+    "abort": {
+      "not_found": "Der blev ikke fundet noget. Installer Backup Buddy-add-on'en, og gør opsætningen færdig på dens side først.",
+      "reconfigure_successful": "Gemt.",
+      "already_configured": "Allerede tilføjet."
+    }
+  },
+  "selector": {
+    "language": {
+      "options": {
+        "en": "English",
+        "da": "Dansk"
+      }
+    }
+  }
+}

@@ -2,28 +2,39 @@
 
 Two friends each keep the other's encrypted Home Assistant backup offsite.
 
+Two parts work together: this **add-on** (the connection and the storage) and the **Backup Buddy
+integration** (the backup location in Home Assistant). Install the integration first, see the
+[README](https://github.com/macokay/ha-backup-buddy#install).
+
 ## Set up
 
-You each **receive in your own** Tailscale network and **send into your friend's**. A problem in one
-network then stops one direction only.
+Start the add-on, open its **Web UI** and choose what you want:
 
-Both of you do the following.
+| Choice | What happens | Tailscale account | You exchange |
+|---|---|---|---|
+| Only send | Your backup is stored at your friend's | Not needed | Your friend sends you a code |
+| Only receive | Your friend's backup is stored here | Needed | You send your friend a code |
+| Both ways | You keep each other's backup | Needed | You each send a code |
 
-1. Add the access rule to your network (below).
-2. In the Tailscale admin console, create an auth key with the tag `tag:backup-sender` (one use only)
-   and give it to your friend.
-3. **Configuration:** turn *Receive backups* on, set a *password for your friend*, and start.
-4. **Open Web UI:** under *Receive*, click the login link and approve the device in your network.
-   The page then shows **your address**. Give it, and your password, to your friend.
-5. Put your friend's address in **Send to** and their key in **Send auth key**. Restart.
-6. The page shows a URL under *Send*. Add the **WebDAV** integration with that URL, user `backup` and
-   your **friend's** password.
-7. **Settings > System > Backups:** choose the WebDAV location and turn **encryption** on.
-   Save your encryption key somewhere else than the places your backups go.
+### If you receive
 
-Only one direction wanted? The receiver skips *Send to*. The sender turns *Receive backups* off.
+1. In your Tailscale admin console, add the access rule shown on the page (below) under **Access controls**.
+2. Create an auth key under **Settings > Keys** with the tag `tag:backup-sender`, used once.
+3. Put your name and the key on the page and save.
+4. After the restart, open the login link and approve the device in your network.
+5. Send **your code** to your friend. It holds a password and a key, so send it privately.
 
-## Access rules
+### If you send
+
+Paste your friend's code on the page and save.
+
+### Then
+
+Home Assistant shows **Backup Buddy** as discovered under **Settings > Devices & services**. Add it;
+there is nothing to fill in. If you send, turn it on under **Settings > System > Backups**, with
+**encryption**, and save your encryption key somewhere other than where your backups go.
+
+## Access rule
 
 Your friend's sending device sits in your network, so limit what it can reach:
 
@@ -36,9 +47,6 @@ Your friend's sending device sits in your network, so limit what it can reach:
 ```
 
 Check that no other rule gives tagged devices more, for example a rule with `"src": ["*"]`.
-
-**Use the auth key, not the login link, for your friend's sender.** The key fixes the tag. A device
-approved without a tag gets the same access as you have.
 
 ## Restore
 
