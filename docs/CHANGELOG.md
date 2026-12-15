@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.8
+- Several uploads at the same time can no longer fill the disk together: the guard looks at the disk again while an upload runs.
+
 ## 0.2.7
 - The size limit can no longer be bypassed: the file server has no network port of its own, so your friend can only reach the guard that keeps the limit.
 - The add-on log says when an upload is refused or cut off because there is no room.

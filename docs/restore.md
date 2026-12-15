@@ -3,9 +3,10 @@
 A backup at your friend's is only useful if you can get it back. This page says how, and what has been
 tested.
 
-> **Tested:** a backup stored at a friend's was downloaded through the integration, and opened with the
-> encryption key. **Not tested:** a complete restore onto a second Home Assistant. Keep another copy of your
-> backups somewhere else until you have tried it yourself.
+> **Tested, 2026-12-15, on a fresh Home Assistant OS machine:** a backup was sent to a friend, downloaded from the
+> friend's page, uploaded during the first setup of an empty Home Assistant, and restored with the encryption key.
+> The old user, the settings and the Backup Buddy integration came back, and so did the Backup Buddy app, which then
+> connected to the friend by itself. A wrong key was refused. Keep another copy of your backups elsewhere anyway.
 
 ## You still have a working Home Assistant
 
@@ -26,6 +27,8 @@ itself.
 2. Have your friend send the file to you.
 3. On your new Home Assistant, choose **Restore from backup** during setup (or **Settings → System →
    Backups → Upload backup**), upload the file and enter your **encryption key**.
+4. **Tick the apps** in the list of what to restore, including Backup Buddy. Home Assistant only restores the apps
+   you choose, and they are downloaded again, so the machine needs internet.
 
 You need the encryption key. Without it nobody can open the backup, not even your friend. This is why the
 key must not live in a place that depends on Home Assistant.

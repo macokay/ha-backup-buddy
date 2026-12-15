@@ -41,8 +41,10 @@ These are ideas. Neither of them runs live yet. Replace `notify.mobile_app_your_
         message: Backup Buddy is full. Delete old files or raise the limit.
 ```
 
+- **Restore, 2026-12-15:** a fresh Home Assistant OS machine was paired as a sender with an invitation code, sent an encrypted backup, was rolled back to an empty state, and restored from the file that the friend's page gave. The user, settings, integration and the app came back, and the app reconnected to the friend by itself. A wrong key was refused.
+- **ARM, 2026-12-15:** the aarch64 image started on an ARM board. The file server answered behind the guard, with a password, and Tailscale offered a login link.
+
 ## Still open
 
-- A complete restore from a friend's copy onto a second Home Assistant.
-- aarch64.
-- Send-only and receive-only on live systems, and pairing two new homes with an invitation code.
+- Receive-only on a live system.
+- Moving a backup over ARM hardware.

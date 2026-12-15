@@ -159,8 +159,9 @@ ordinary network access from your Home Assistant.
 
 ## Known Limitations
 
-- A complete restore onto a second Home Assistant has not been tested. A backup stored at a friend's has been downloaded through the integration and opened with the key. Keep another copy elsewhere. See [Restore](docs/restore.md).
-- Send-only and receive-only have not run on live systems, only both ways.
+- A complete restore from a friend's copy has been tested once, on a fresh machine. Keep another copy elsewhere anyway. See [Restore](docs/restore.md).
+- Both ways runs on two real homes, and send-only on a fresh machine. Receive-only is the same code as both ways with sending off, and has only been run in tests.
+- The add-on image has run on ARM (aarch64), but has not moved a backup there.
 - Your friend can delete your backups. They cannot read them without your encryption key.
 - Uninstalling the add-on deletes what it stores for your friend.
 - Under backup locations it is named "Backup Buddy", without your friend's name.

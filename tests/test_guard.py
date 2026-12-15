@@ -164,6 +164,28 @@ class GuardTest(unittest.TestCase):
         time.sleep(0.3)
         self.assertTrue(any("Cut off" in line for line in self.logs))
 
+    def test_uploads_that_are_together_too_big_are_cut_off_when_the_disk_fills(self):
+        # Each upload had room when it started. Another upload then fills the disk.
+        self.guard.recheck_bytes = 50
+        with socket.create_connection(("127.0.0.1", self.port), timeout=5) as sock:
+            sock.sendall(
+                b"PUT /a.tar HTTP/1.1\r\nHost: x\r\nTransfer-Encoding: chunked\r\n\r\n"
+            )
+            sock.sendall(b"3c\r\n" + b"x" * 60 + b"\r\n")
+            time.sleep(0.3)
+            self.room = 0
+            sock.sendall(b"3c\r\n" + b"x" * 60 + b"\r\n")
+            sock.settimeout(5)
+            answer = b""
+            try:
+                while chunk := sock.recv(4096):
+                    answer += chunk
+            except OSError:
+                pass
+        self.assertNotIn(b"204", answer)
+        time.sleep(0.3)
+        self.assertTrue(any("Cut off" in line for line in self.logs))
+
     def test_a_chunked_upload_that_fits_goes_through(self):
         request = (
             b"PUT /a.tar HTTP/1.1\r\nHost: x\r\nTransfer-Encoding: chunked\r\n\r\n"
