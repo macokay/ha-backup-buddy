@@ -42,10 +42,13 @@ INGRESS_PROXY = "172.30.32.2"
 
 def stored_file(name, inbox=INBOX):
     """Return the stored file with this name, never anything outside the inbox."""
-    if not name or name != os.path.basename(name) or name.startswith("."):
+    if not name or name.startswith(".") or not inbox.is_dir():
         return None
-    path = inbox / name
-    return path if path.is_file() and not path.is_symlink() else None
+    # The name is only compared with what is in the folder, never turned into a path.
+    for path in inbox.iterdir():
+        if path.name == name and path.is_file() and not path.is_symlink():
+            return path
+    return None
 
 
 def used_bytes(inbox=INBOX):
@@ -120,8 +123,12 @@ class Node:
             command.append(f"--advertise-tags={self.tag}")
         if self.auth_key and self.status().get("BackendState") == "NeedsLogin":
             key_file = Path(f"/tmp/authkey-{self.role}")
-            key_file.write_text(self.auth_key)
-            key_file.chmod(0o600)
+            key_file.unlink(missing_ok=True)
+            # tailscale reads the key from a file, so that it does not show in the process list.
+            with os.fdopen(
+                os.open(key_file, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w"
+            ) as handle:
+                handle.write(self.auth_key)
             command.append(f"--auth-key=file:{key_file}")
         # "up" waits until somebody has approved the login, so it runs on its own.
         subprocess.Popen(command)
@@ -129,6 +136,7 @@ class Node:
     def announce(self):
         state = self.status()
         if state.get("BackendState") == "Running":
+            Path(f"/tmp/authkey-{self.role}").unlink(missing_ok=True)
             message = f"{self.role}: connected as {state['Self']['TailscaleIPs'][0]}"
         else:
             message = (

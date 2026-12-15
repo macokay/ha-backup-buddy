@@ -24,6 +24,8 @@ Only the latest release receives fixes. The project is under development.
   a random token, over Home Assistant's internal network.
 - An invitation code holds a password and a Tailscale auth key. Send it privately and use one-time keys.
 - Passwords and keys are never logged.
+- The add-on runs as root inside its own container, as Home Assistant add-ons usually do. It does not use host
+  networking and maps none of your folders.
 
 ## Supply chain
 
