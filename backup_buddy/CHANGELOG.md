@@ -1,3 +1,7 @@
+## 0.2.8
+
+- The size guard looks at the disk during an upload, so uploads at the same time cannot go over the limit together.
+
 ## 0.2.7
 
 - The file server listens on a local socket instead of a port, so the size limit cannot be bypassed.

@@ -71,14 +71,24 @@ def connect(upstream):
     return socket.create_connection(upstream, timeout=10)
 
 
-def pump(source, target, budget=None, already=0):
-    """Copy bytes until one side ends or the budget is spent. True if the budget ran out."""
+def pump(source, target, budget=None, already=0, room=None, every=0):
+    """Copy bytes until one side ends, or the upload is over the limit. True if it was.
+
+    The budget is the room this upload had when it started. The room check also looks at the
+    disk every so often, which catches several uploads that together run over the limit.
+    """
     sent = already
+    since = 0
     try:
         while chunk := source.recv(65536):
             sent += len(chunk)
+            since += len(chunk)
             if budget is not None and sent > budget:
                 return True
+            if room and every and since >= every:
+                since = 0
+                if room() <= 0:
+                    return True
             target.sendall(chunk)
     except OSError:
         pass
@@ -125,7 +135,14 @@ class Handler(socketserver.BaseRequestHandler):
                         pass
 
             def upload():
-                if pump(client, upstream, budget, len(rest)):
+                if pump(
+                    client,
+                    upstream,
+                    budget,
+                    len(rest),
+                    self.server.room if budget is not None else None,
+                    self.server.recheck_bytes,
+                ):
                     # More came than there was room for: cut the upload off.
                     self.server.log(
                         "Cut off an upload from your friend: it ran over the size limit."
@@ -143,6 +160,8 @@ class Handler(socketserver.BaseRequestHandler):
 class Guard(socketserver.ThreadingTCPServer):
     allow_reuse_address = True
     daemon_threads = True
+    # How much of an upload goes by between two looks at the disk.
+    recheck_bytes = 16 * 1024 * 1024
 
     def __init__(self, listen, upstream, room, log=lambda message: None):
         super().__init__(listen, Handler)
