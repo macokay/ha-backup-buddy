@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.5
+- The list of the friend's backups is kept for five minutes, so the backup page no longer waits for the friend every time. A friend who is offline is noticed after 15 seconds instead of 30.
+- CI also builds the add-on for aarch64, and releases publish ready-made images for both processor types.
+
 ## 0.2.4
 - A full disk no longer locks up: new uploads that do not fit are refused at once, while deleting and downloading keep working.
 - The add-on has a health check, so Home Assistant can restart it if it stops (turn on Watchdog).

@@ -8,7 +8,7 @@ from xml.etree import ElementTree
 
 from aiohttp import ClientResponse, ClientSession, ClientTimeout
 
-QUICK = ClientTimeout(total=30)
+QUICK = ClientTimeout(total=15, connect=5)
 # A backup can take hours on a slow line.
 TRANSFER = ClientTimeout(total=43200, connect=30)
 MAX_REPLY = 5 * 1024 * 1024

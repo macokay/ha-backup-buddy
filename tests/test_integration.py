@@ -34,6 +34,7 @@ class Friend:
         self.files = {}
         self.roles = {"send": True, "receive": True}
         self.truncate = False
+        self.listings = 0
 
     async def status(self, request):
         if request.headers.get("Authorization") != f"Bearer {TOKEN}":
@@ -59,6 +60,7 @@ class Friend:
             return web.Response(status=401)
         name = unquote(request.match_info.get("name", ""))
         if request.method == "PROPFIND":
+            self.listings += 1
             items = "".join(
                 f"<D:response><D:href>/dav/{quote(n)}</D:href><D:propstat><D:prop>"
                 f"<D:getcontentlength>{len(d)}</D:getcontentlength></D:prop></D:propstat></D:response>"
@@ -203,3 +205,24 @@ async def test_a_name_cannot_leave_the_folder(hass, friend):
         name.startswith(".._.._etc_passwd") or "/" not in name for name in friend.files
     )
     assert len(await agent.async_list_backups()) == 1
+
+
+async def test_the_list_is_kept_for_a_while_and_forgotten_after_a_change(hass, friend):
+    await add(hass, friend)
+    (agent,) = await async_get_backup_agents(hass)
+    await upload(agent, backup())
+    friend.listings = 0
+    assert len(await agent.async_list_backups()) == 1
+    assert len(await agent.async_list_backups()) == 1
+    assert await agent.async_get_backup("abc")
+    assert friend.listings == 1
+    await agent.async_delete_backup("abc")
+    assert await agent.async_list_backups() == []
+
+
+async def test_a_new_upload_shows_up_at_once(hass, friend):
+    await add(hass, friend)
+    (agent,) = await async_get_backup_agents(hass)
+    assert await agent.async_list_backups() == []
+    await upload(agent, backup())
+    assert [b.backup_id for b in await agent.async_list_backups()] == ["abc"]

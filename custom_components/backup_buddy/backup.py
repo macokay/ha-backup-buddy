@@ -1,6 +1,8 @@
 """The friend's Home Assistant as a place to store backups."""
 
+import asyncio
 import logging
+import time
 from collections.abc import AsyncIterator, Callable, Coroutine
 from contextlib import suppress
 from functools import wraps
@@ -25,6 +27,9 @@ from .coordinator import BuddyConfigEntry
 
 _LOGGER = logging.getLogger(__name__)
 METADATA = ".metadata.json"
+# Listing means one trip to the friend for every backup, so it is kept for a while.
+CACHE_SECONDS = 300
+READ_AT_ONCE = 4
 
 
 async def async_get_backup_agents(
@@ -87,24 +92,40 @@ class BuddyBackupAgent(BackupAgent):
     def __init__(self, entry: BuddyConfigEntry) -> None:
         self.unique_id = entry.entry_id
         self._coordinator = entry.runtime_data
+        self._known: dict[str, AgentBackup] = {}
+        self._known_until = 0.0
 
     async def _backups(self) -> dict[str, AgentBackup]:
+        if time.monotonic() < self._known_until:
+            return self._known
         dav = self._coordinator.dav
         files = await dav.list()
-        backups = {}
-        for name in files:
-            if (
-                not name.endswith(METADATA)
-                or f"{name.removesuffix(METADATA)}.tar" not in files
-            ):
-                continue
-            try:
-                backup = AgentBackup.from_dict(json_loads_object(await dav.read(name)))
-            except (KeyError, TypeError, ValueError) as err:
-                _LOGGER.warning("Skipping unreadable backup details %s: %s", name, err)
-                continue
-            backups[backup.backup_id] = backup
-        return backups
+        names = [
+            name
+            for name in files
+            if name.endswith(METADATA) and f"{name.removesuffix(METADATA)}.tar" in files
+        ]
+        gate = asyncio.Semaphore(READ_AT_ONCE)
+
+        async def details(name: str) -> AgentBackup | None:
+            async with gate:
+                try:
+                    return AgentBackup.from_dict(
+                        json_loads_object(await dav.read(name))
+                    )
+                except (KeyError, TypeError, ValueError) as err:
+                    _LOGGER.warning(
+                        "Skipping unreadable backup details %s: %s", name, err
+                    )
+                    return None
+
+        found = await asyncio.gather(*(details(name) for name in names))
+        self._known = {item.backup_id: item for item in found if item}
+        self._known_until = time.monotonic() + CACHE_SECONDS
+        return self._known
+
+    def _forget(self) -> None:
+        self._known_until = 0.0
 
     async def _backup(self, backup_id: str) -> AgentBackup:
         if backup := (await self._backups()).get(backup_id):
@@ -149,6 +170,8 @@ class BuddyBackupAgent(BackupAgent):
             with suppress(BuddyError, ClientError, TimeoutError):
                 await dav.delete(archive)
             raise
+        finally:
+            self._forget()
 
     @_as_backup_error
     async def async_download_backup(
@@ -161,5 +184,8 @@ class BuddyBackupAgent(BackupAgent):
     async def async_delete_backup(self, backup_id: str, **kwargs: Any) -> None:
         backup = await self._backup(backup_id)
         dav = self._coordinator.dav
-        for name in _filenames(backup):
-            await dav.delete(name)
+        try:
+            for name in _filenames(backup):
+                await dav.delete(name)
+        finally:
+            self._forget()

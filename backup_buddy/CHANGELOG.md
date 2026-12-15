@@ -1,3 +1,7 @@
+## 0.2.5
+
+- Nothing changes in the add-on itself. The release also publishes ready-made images.
+
 ## 0.2.4
 
 - A full disk no longer locks up: uploads that do not fit are refused, deleting and downloading still work.
