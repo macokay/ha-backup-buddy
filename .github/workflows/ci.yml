@@ -65,6 +65,31 @@ jobs:
       - name: The file server can listen on a unix socket
         run: docker run --rm --entrypoint rclone backup-buddy-test serve webdav --help | grep -F 'unix://'
 
+  version:
+    name: version
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: A change to what goes into the image needs a new version
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          # Images are built once per version. A change without a new version would never reach anyone.
+          CHANGED="$(git diff --name-only "origin/${BASE_REF}...HEAD" -- 'backup_buddy/*.py' backup_buddy/Dockerfile)"
+          [ -z "${CHANGED}" ] && { echo "Nothing that goes into the image has changed."; exit 0; }
+          OLD="$(git show "origin/${BASE_REF}:backup_buddy/config.yaml" | sed -n 's/^version: "\(.*\)"$/\1/p')"
+          NEW="$(sed -n 's/^version: "\(.*\)"$/\1/p' backup_buddy/config.yaml)"
+          echo "Changed: ${CHANGED}"
+          echo "Version: ${OLD} -> ${NEW}"
+          if [ "${OLD}" = "${NEW}" ]; then
+            echo "The add-on changed but the version in backup_buddy/config.yaml did not. Raise it (and the version in manifest.json and docs/CHANGELOG.md), or the new image is never built." >&2
+            exit 1
+          fi
+
   gitleaks:
     runs-on: ubuntu-latest
     steps:

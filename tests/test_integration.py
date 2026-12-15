@@ -1,6 +1,7 @@
 """The integration inside a test Home Assistant, with a stand-in add-on and friend."""
 
 import base64
+import dataclasses
 from urllib.parse import quote, unquote
 
 import pytest
@@ -226,3 +227,22 @@ async def test_a_new_upload_shows_up_at_once(hass, friend):
     assert await agent.async_list_backups() == []
     await upload(agent, backup())
     assert [b.backup_id for b in await agent.async_list_backups()] == ["abc"]
+
+
+async def test_a_backup_that_is_not_encrypted_is_not_sent(hass, friend):
+    await add(hass, friend)
+    (agent,) = await async_get_backup_agents(hass)
+    open_streams = []
+
+    async def open_stream():
+        open_streams.append(1)
+        raise AssertionError("the backup must not even be opened")
+
+    with pytest.raises(BackupAgentError, match="not encrypted"):
+        await agent.async_upload_backup(
+            open_stream=open_stream,
+            backup=dataclasses.replace(backup(), protected=False),
+            on_progress=lambda **_: None,
+        )
+    assert friend.files == {}
+    assert open_streams == []

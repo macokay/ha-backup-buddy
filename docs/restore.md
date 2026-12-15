@@ -19,6 +19,10 @@ file travels over Tailscale. Your friend's Home Assistant has to be running.
 
 ## Your Home Assistant is gone
 
+**Make sure the old machine is switched off first**, if there is a chance it still runs. A restored Backup Buddy
+reuses its old Tailscale device, so two machines running it at the same time fight over that one device and both
+lose the connection.
+
 You have a new, empty Home Assistant, and no Backup Buddy yet. So Home Assistant cannot fetch the backup
 itself.
 
@@ -41,6 +45,8 @@ does not connect afterwards:
 - Open its page. If a device shows a login link or a message about an expired key, ask your friend for a new
   code and paste it.
 - If your receiving device needs a login again, use the link on the page and approve it.
+- If the old machine stayed on for a while, delete its Backup Buddy devices in the Tailscale admin console, restart
+  the add-on, and approve the login again.
 
 ## Check your encryption key now
 

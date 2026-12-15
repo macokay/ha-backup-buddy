@@ -38,7 +38,7 @@ only knows its own `/data`.
 
 ## What happens when a backup is made
 
-1. Home Assistant makes the backup, and **encrypts it** with your key.
+1. Home Assistant makes the backup, and **encrypts it** with your key. A backup that is not encrypted is refused at the next step, so it never leaves your home.
 2. For each location, it hands the backup to the location's agent. For Backup Buddy that is the integration.
 3. The integration sends the file to the add-on's forwarder, which sends it through the sending device into
    your friend's network, to port 8080 on your friend's receiving device.
