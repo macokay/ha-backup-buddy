@@ -11,6 +11,35 @@ Two homes on Home Assistant 2026.12.2, amd64, each sending into the other's Tail
 - Full automatic backups of 0.8 GB and 1.6 GB arrived encrypted at the friend.
 - A test backup sent through the integration came down byte for byte identical.
 
+## Example automations
+
+These are ideas. Neither of them runs live yet. Replace `notify.mobile_app_your_phone` with your own phone.
+
+```yaml
+# Your friend has not answered for a day.
+- alias: Backup Buddy friend offline
+  triggers:
+    - trigger: state
+      entity_id: binary_sensor.backup_buddy_buddy_online
+      to: "off"
+      for: "24:00:00"
+  actions:
+    - action: notify.mobile_app_your_phone
+      data:
+        message: Backup Buddy cannot reach your friend.
+
+# Your friend can no longer store backups here.
+- alias: Backup Buddy receiving paused
+  triggers:
+    - trigger: state
+      entity_id: binary_sensor.backup_buddy_receiving_paused
+      to: "on"
+  actions:
+    - action: notify.mobile_app_your_phone
+      data:
+        message: Backup Buddy is full. Delete old files or raise the limit.
+```
+
 ## Still open
 
 - Restore from a friend's copy.
