@@ -25,6 +25,9 @@ def apply(options, form):
         raise ValueError("err_mode")
     new = dict(options)
     new["name"] = form.get("name", "").strip()[:40]
+    new["language"] = (
+        form.get("language") if form.get("language") in ("en", "da") else ""
+    )
     relogin = False
 
     new["receive"] = mode in ("receive", "both")

@@ -1,4 +1,7 @@
 configuration:
+  language:
+    name: Language of the page
+    description: "en or da. Empty follows the browser."
   receive:
     name: Receive backups
     description: Let your friend store backups here.

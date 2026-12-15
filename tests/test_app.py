@@ -93,6 +93,12 @@ class SettingsTest(unittest.TestCase):
         self.assertEqual(settings.mode_of(kept), "send")
         self.assertFalse(relogin)
 
+    def test_language_choice_is_kept_and_unknown_values_mean_the_browser(self):
+        new, _ = settings.apply({}, {"mode": "receive", "language": "en"})
+        self.assertEqual(new["language"], "en")
+        new, _ = settings.apply(new, {"mode": "receive", "language": "xx"})
+        self.assertEqual(new["language"], "")
+
     def test_errors(self):
         for form, key in (
             ({}, "err_mode"),

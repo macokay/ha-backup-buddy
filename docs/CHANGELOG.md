@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.2
+- Choose English or Danish for the add-on page. The default follows the browser.
+
 ## 0.2.1
 - The add-on page lists each backup once and deletes its details file with it.
 - Download and delete buttons stay on one line.
