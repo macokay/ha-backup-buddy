@@ -34,6 +34,8 @@ def _check(response: ClientResponse, *expected: int) -> None:
         raise BuddyAuthError("Access refused")
     if response.status == 404:
         raise BuddyNotFound("Not found")
+    if response.status == 507:
+        raise BuddyError("your friend has no room left")
     raise BuddyError(f"Unexpected answer {response.status}")
 
 

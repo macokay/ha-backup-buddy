@@ -1,5 +1,5 @@
 name: Backup Buddy
-version: "0.2.3"
+version: "0.2.4"
 slug: backup_buddy
 description: Swap encrypted Home Assistant backups with a friend over Tailscale.
 url: https://github.com/macokay/ha-backup-buddy
@@ -12,6 +12,7 @@ ingress: true
 ingress_port: 8099
 panel_icon: mdi:swap-horizontal-circle
 panel_admin: true
+watchdog: "http://[HOST]:[PORT:8099]/api/health"
 discovery:
   - backup_buddy
 options:

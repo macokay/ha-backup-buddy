@@ -1,0 +1,125 @@
+"""A guard in front of the file server that keeps the friend inside the size limit.
+
+It reads the first line and headers of each request and nothing else. Writes that do not
+fit are refused with 507 at once. Everything else, including reading and deleting, always
+goes through, so a full disk can be emptied from the other side. The body is passed on as
+bytes, so uploads of any kind (also chunked) are not touched.
+"""
+
+import socket
+import socketserver
+import threading
+
+WRITE_METHODS = {"PUT", "MKCOL", "COPY", "MOVE", "PROPPATCH", "LOCK"}
+MAX_HEAD = 16384
+REFUSAL = (
+    b"HTTP/1.1 507 Insufficient Storage\r\n"
+    b"Content-Length: 0\r\nConnection: close\r\n\r\n"
+)
+
+
+def read_head(sock):
+    """Return (head, rest): the request up to the empty line, and what came after it."""
+    data = b""
+    while b"\r\n\r\n" not in data:
+        if len(data) > MAX_HEAD:
+            return None, b""
+        chunk = sock.recv(4096)
+        if not chunk:
+            return None, b""
+        data += chunk
+    head, _, rest = data.partition(b"\r\n\r\n")
+    return head, rest
+
+
+def parse(head):
+    """Return (method, lowercase headers) of a request head."""
+    lines = head.decode("latin-1").split("\r\n")
+    method = lines[0].split(" ", 1)[0].upper()
+    headers = {}
+    for line in lines[1:]:
+        name, _, value = line.partition(":")
+        headers[name.strip().lower()] = value.strip()
+    return method, headers
+
+
+def one_request_only(head):
+    """Force the connection to close after this request, so every request is checked."""
+    lines = head.decode("latin-1").split("\r\n")
+    kept = [lines[0]] + [
+        line
+        for line in lines[1:]
+        if line.split(":", 1)[0].strip().lower() != "connection"
+    ]
+    return ("\r\n".join(kept) + "\r\nConnection: close\r\n\r\n").encode("latin-1")
+
+
+def pump(source, target, budget=None, already=0):
+    """Copy bytes until one side ends or the budget is spent. True if the budget ran out."""
+    sent = already
+    try:
+        while chunk := source.recv(65536):
+            sent += len(chunk)
+            if budget is not None and sent > budget:
+                return True
+            target.sendall(chunk)
+    except OSError:
+        pass
+    return False
+
+
+class Handler(socketserver.BaseRequestHandler):
+    def handle(self):
+        client = self.request
+        client.settimeout(600)
+        head, rest = read_head(client)
+        if head is None:
+            return
+        method, headers = parse(head)
+        budget = None
+        if method in WRITE_METHODS:
+            room = self.server.room()
+            length = headers.get("content-length", "")
+            if room <= 0 or (length.isdigit() and int(length) > room):
+                client.sendall(REFUSAL)
+                return
+            if len(rest) > room:
+                client.sendall(REFUSAL)
+                return
+            budget = room
+        try:
+            upstream = socket.create_connection(self.server.upstream, timeout=10)
+        except OSError:
+            return
+        with upstream:
+            upstream.settimeout(600)
+            upstream.sendall(one_request_only(head) + rest)
+
+            def end_both():
+                for sock in (client, upstream):
+                    try:
+                        sock.shutdown(socket.SHUT_RDWR)
+                    except OSError:
+                        pass
+
+            def upload():
+                if pump(client, upstream, budget, len(rest)):
+                    # More came than there was room for: cut the upload off.
+                    end_both()
+
+            writer = threading.Thread(target=upload, daemon=True)
+            writer.start()
+            pump(upstream, client)
+            # The answer is complete, or the upload was cut off: end both directions.
+            end_both()
+            writer.join(5)
+
+
+class Guard(socketserver.ThreadingTCPServer):
+    allow_reuse_address = True
+    daemon_threads = True
+
+    def __init__(self, listen, upstream, room):
+        super().__init__(listen, Handler)
+        self.upstream = upstream
+        self.room = room

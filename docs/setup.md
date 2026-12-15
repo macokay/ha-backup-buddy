@@ -63,7 +63,7 @@ Choose **Only receive** or **Both ways**, and fill in:
 | Language | English, Danish, or the browser's language |
 | Your name | Your friend sees it, as the title of their Backup Buddy integration |
 | Tailscale key for your friend | The key from step 2b |
-| Room for your friend (GB) | How much of your disk your friend may use. Receiving pauses above this |
+| Room for your friend (GB) | How much of your disk your friend may use. Above it, new uploads are refused |
 
 Select **Save and restart**. The add-on creates a strong password for your friend by itself.
 

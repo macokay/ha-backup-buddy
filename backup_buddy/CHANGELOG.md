@@ -1,3 +1,9 @@
+## 0.2.4
+
+- A full disk no longer locks up: uploads that do not fit are refused, deleting and downloading still work.
+- Health check for the watchdog. The status call no longer writes to disk each time.
+- The page's forms carry a token against forged requests.
+
 ## 0.2.3
 
 - Fuller documentation with guides for setup, Tailscale, restore and troubleshooting.

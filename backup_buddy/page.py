@@ -57,7 +57,7 @@ TEXT = {
         "Turn it on under Settings > System > Backups, with encryption.",
         "stored": "Stored for your friend",
         "used": "used of",
-        "full": "The limit is reached. Receiving is paused until you delete files or raise the limit.",
+        "full": "The limit is reached. New uploads are refused until you delete files or raise the limit.",
         "empty": "Nothing stored yet.",
         "download": "Download",
         "delete": "Delete",
@@ -70,6 +70,7 @@ TEXT = {
         "err_need_code": "Paste your friend's code.",
         "err_hostname": "The device name may only hold a-z, 0-9 and dashes.",
         "err_save": "Home Assistant did not accept the settings. See the add-on log.",
+        "err_token": "This page is out of date. Reload it and try again.",
     },
     "da": {
         "intro": "To venner gemmer hinandens krypterede backup.",
@@ -118,7 +119,7 @@ TEXT = {
         "Slå den til under Indstillinger > System > Backup, med kryptering.",
         "stored": "Gemt for din ven",
         "used": "brugt af",
-        "full": "Grænsen er nået. Modtagelsen holder pause, indtil du sletter filer eller hæver grænsen.",
+        "full": "Grænsen er nået. Nye uploads afvises, indtil du sletter filer eller hæver grænsen.",
         "empty": "Der ligger ikke noget endnu.",
         "download": "Hent",
         "delete": "Slet",
@@ -131,6 +132,7 @@ TEXT = {
         "err_need_code": "Indsæt din vens kode.",
         "err_hostname": "Enhedsnavnet må kun indeholde a-z, 0-9 og bindestreg.",
         "err_save": "Home Assistant tog ikke imod indstillingerne. Se add-on'ens log.",
+        "err_token": "Siden er forældet. Genindlæs den, og prøv igen.",
     },
 }
 
@@ -203,7 +205,7 @@ def setup_form(buddy, t, is_open):
         f"<option value='{value}'{' selected' if value == chosen else ''}>{esc(label)}</option>"
         for value, label in (("", t["auto"]), ("en", "English"), ("da", "Dansk"))
     )
-    form = f"""<form method='post' action='save' autocomplete='off'>
+    form = f"""<form method='post' action='save' autocomplete='off'><input type='hidden' name='_t' value='{esc(buddy.csrf)}'>
 <h2>{esc(t["what"])}</h2><div class='modes'>{modes}</div>
 <label class='field'>{esc(t["language"])}<select name='language'>{languages}</select></label>
 <label class='field'>{esc(t["name"])}<input type='text' name='name' maxlength='40' value='{esc(options.get("name") or "")}'></label>
@@ -250,7 +252,7 @@ def connection(buddy, t, states):
             rows.append(
                 f"<details><summary class='hint'>{esc(label)}: {esc(state['Self']['TailscaleIPs'][0])}</summary>"
                 f"<form method='post' action='logout' onsubmit=\"return confirm({confirm})\">"
-                f"<input type='hidden' name='role' value='{role}'><button>{esc(t['logout'])}</button></form></details>"
+                f"<input type='hidden' name='_t' value='{esc(buddy.csrf)}'><input type='hidden' name='role' value='{role}'><button>{esc(t['logout'])}</button></form></details>"
             )
     return "".join(rows) + "</div>"
 
@@ -299,7 +301,7 @@ def stored(buddy, t):
             f"<tr><td>{esc(name)}</td><td class='fit'>{size / 1024**2:.0f}&nbsp;MB</td>"
             f"<td class='fit'><a href='file/{quote(name)}' download>{esc(t['download'])}</a></td>"
             f"<td class='fit'><form class='inline' method='post' action='delete' onsubmit=\"return confirm({confirm})\">"
-            f"<input type='hidden' name='name' value='{esc(name)}'><button>{esc(t['delete'])}</button></form></td></tr>"
+            f"<input type='hidden' name='_t' value='{esc(buddy.csrf)}'><input type='hidden' name='name' value='{esc(name)}'><button>{esc(t['delete'])}</button></form></td></tr>"
         )
     return "".join(parts) + "</table></div>"
 
