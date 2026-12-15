@@ -31,9 +31,45 @@ jobs:
       contents: read
       pull-requests: read
 
+  images:
+    name: image (${{ matrix.arch }})
+    needs: [verify, ci]
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-latest
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build and push the add-on image
+        env:
+          ARCH: ${{ matrix.arch }}
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          IMAGE="ghcr.io/macokay/${ARCH}-backup-buddy"
+          docker build backup_buddy \
+            --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" \
+            --label "org.opencontainers.image.version=${VERSION}" \
+            --label "io.hass.type=addon" --label "io.hass.arch=${ARCH}" --label "io.hass.version=${VERSION}" \
+            -t "${IMAGE}:${VERSION}" -t "${IMAGE}:latest"
+          echo "${TOKEN}" | docker login ghcr.io -u "${ACTOR}" --password-stdin
+          docker push "${IMAGE}:${VERSION}"
+          docker push "${IMAGE}:latest"
+
   publish:
     name: release
-    needs: [verify, ci]
+    needs: [verify, ci, images]
     runs-on: ubuntu-latest
     permissions:
       contents: write
