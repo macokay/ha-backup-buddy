@@ -1,3 +1,7 @@
+## 0.2.6
+
+- Installed from a ready-made image instead of being built on your Home Assistant.
+
 ## 0.2.5
 
 - Nothing changes in the add-on itself. The release also publishes ready-made images.

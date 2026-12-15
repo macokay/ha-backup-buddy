@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.6
+- The add-on is installed from a ready-made image for amd64 and aarch64 instead of being built on your Home Assistant. Updates are faster and the same for everyone.
+
 ## 0.2.5
 - The list of the friend's backups is kept for five minutes, so the backup page no longer waits for the friend every time. A friend who is offline is noticed after 15 seconds instead of 30.
 - CI also builds the add-on for aarch64, and releases publish ready-made images for both processor types.
