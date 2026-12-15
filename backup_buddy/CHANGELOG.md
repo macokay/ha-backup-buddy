@@ -1,3 +1,7 @@
+## 0.2.3
+
+- Fuller documentation with guides for setup, Tailscale, restore and troubleshooting.
+
 ## 0.2.2
 
 - Choose English or Danish for the page. The default follows the browser.

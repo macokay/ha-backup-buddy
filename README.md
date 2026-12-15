@@ -22,12 +22,41 @@
 
 ## Features
 
-- Set up on one page: only send, only receive, or both ways
+- Set up on one page: only send, only receive, or both ways. The page explains each step as you go
 - One invitation code instead of addresses and passwords
 - Discovered by Home Assistant and shown as its own backup location, with nothing to fill in
+- Backups are encrypted by Home Assistant before they leave. Your friend cannot read them
+- Each direction runs in its own Tailscale network, so a problem in one stops only one direction
 - Stored files can be downloaded and deleted on the add-on's page
 - Size limit, so a friend cannot fill your disk
-- Danish and English
+- Danish and English, in the add-on and in the integration
+
+<p align="center">
+  <img src="docs/images/status.png" alt="The add-on page, connected, with the invitation code and the stored backups" width="380" />
+</p>
+
+---
+
+## How it works
+
+```mermaid
+flowchart LR
+  subgraph A["Anna's home"]
+    A_HA["Home Assistant"] -->|"encrypted backup"| A_S["Add-on: sending device"]
+    A_R["Add-on: receiving device and storage"]
+  end
+  subgraph B["Bo's home"]
+    B_HA["Home Assistant"] -->|"encrypted backup"| B_S["Add-on: sending device"]
+    B_R["Add-on: receiving device and storage"]
+  end
+  A_S -->|"Bo's Tailscale network, port 8080 only"| B_R
+  B_S -->|"Anna's Tailscale network, port 8080 only"| A_R
+```
+
+You receive in **your own** Tailscale network and send into **your friend's**. The part that sends has no
+inbound connections at all, and the part that receives answers on one port, behind a password. Read
+[How it works](docs/how-it-works.md) for what each part does, what your friend can and cannot do, and what
+the design does not protect against.
 
 ---
 
@@ -68,7 +97,8 @@ the storage). Install both.
 ## Configuration
 
 **If you receive, you must restrict your Tailscale access rules first.** A new Tailscale network lets every
-device reach everything, including your friend's. See the [access rules](backup_buddy/DOCS.md#access-rules-only-if-you-receive).
+device reach everything, including your friend's. The [Tailscale guide](docs/tailscale.md) shows how, in two
+minutes.
 
 Everything is set up on the add-on's page:
 
@@ -81,7 +111,15 @@ Everything is set up on the add-on's page:
 Then Home Assistant shows **Backup Buddy** as discovered under **Settings → Devices & services**. Add it.
 If you send, turn it on under **Settings → System → Backups**, with **encryption**.
 
-The full steps are in the [documentation](backup_buddy/DOCS.md).
+### Guides
+
+| Guide | For |
+|---|---|
+| [Setup guide](docs/setup.md) | Every step with screenshots, for all three choices, and how to change things later |
+| [Tailscale guide](docs/tailscale.md) | The access rules, the key for your friend, and how to check them |
+| [How it works](docs/how-it-works.md) | The parts, the data flow, what your friend can do, the limits |
+| [Restore](docs/restore.md) | Getting a backup back, also when your Home Assistant is gone |
+| [Troubleshooting](docs/troubleshooting.md) | What the messages mean and what to do |
 
 ---
 
@@ -121,7 +159,7 @@ ordinary network access from your Home Assistant.
 
 ## Known Limitations
 
-- Restoring from a friend's copy has not been tested yet. Keep another copy elsewhere.
+- A complete restore onto a second Home Assistant has not been tested. A backup stored at a friend's has been downloaded through the integration and opened with the key. Keep another copy elsewhere. See [Restore](docs/restore.md).
 - Send-only and receive-only have not run on live systems, only both ways.
 - Your friend can delete your backups. They cannot read them without your encryption key.
 - Uninstalling the add-on deletes what it stores for your friend.

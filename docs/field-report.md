@@ -10,6 +10,7 @@ Two homes on Home Assistant 2026.12.2, amd64, each sending into the other's Tail
 
 - Full automatic backups of 0.8 GB and 1.6 GB arrived encrypted at the friend.
 - A test backup sent through the integration came down byte for byte identical.
+- A 1.4 GB backup stored at the friend's was downloaded through the integration in two minutes over Tailscale. The size matched, it opened with the encryption key, and a wrong key was refused.
 
 ## Example automations
 
@@ -42,6 +43,6 @@ These are ideas. Neither of them runs live yet. Replace `notify.mobile_app_your_
 
 ## Still open
 
-- Restore from a friend's copy.
+- A complete restore from a friend's copy onto a second Home Assistant.
 - aarch64.
 - Send-only and receive-only on live systems, and pairing two new homes with an invitation code.
