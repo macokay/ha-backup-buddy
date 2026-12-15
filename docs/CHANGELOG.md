@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.3
+- Guides with screenshots: setup, Tailscale, how it works, restore and troubleshooting. The README and the add-on documentation point to them.
+
 ## 0.2.2
 - Choose English or Danish for the add-on page. The default follows the browser.
 

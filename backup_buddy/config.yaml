@@ -1,5 +1,5 @@
 name: Backup Buddy
-version: "0.2.2"
+version: "0.2.3"
 slug: backup_buddy
 description: Swap encrypted Home Assistant backups with a friend over Tailscale.
 url: https://github.com/macokay/ha-backup-buddy
