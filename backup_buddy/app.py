@@ -345,6 +345,8 @@ def make_handler(buddy):
 
         @property
         def language(self):
+            if buddy.options.get("language") in page.TEXT:
+                return buddy.options["language"]
             return (
                 "da"
                 if self.headers.get("Accept-Language", "").lower().startswith("da")

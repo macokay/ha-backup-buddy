@@ -20,6 +20,8 @@ TEXT = {
         "receive_help": "Your friend's backup is stored here.",
         "both": "Both ways",
         "both_help": "You keep each other's backup.",
+        "language": "Language",
+        "auto": "Same as the browser",
         "name": "Your name",
         "name_help": "Your friend sees it.",
         "code": "Your friend's code",
@@ -79,6 +81,8 @@ TEXT = {
         "receive_help": "Din vens backup gemmes her.",
         "both": "Begge veje",
         "both_help": "I gemmer hinandens backup.",
+        "language": "Sprog",
+        "auto": "Som browseren",
         "name": "Dit navn",
         "name_help": "Din ven kan se det.",
         "code": "Din vens kode",
@@ -139,7 +143,7 @@ h1{margin:0;font-size:1.6rem}h2{font-size:1.1rem;margin:0 0 .75rem}p{margin:.4re
 .card{background:var(--card);border-radius:.8rem;padding:1.1rem;margin:1rem 0}
 .hint{opacity:.7;font-size:.9rem}
 label.field{display:block;margin:.9rem 0 0;font-weight:600}
-input[type=text],input[type=password],input[type=number],textarea{width:100%;margin:.3rem 0 0;padding:.6rem;font:inherit;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:.5rem}
+input[type=text],input[type=password],input[type=number],select,textarea{width:100%;margin:.3rem 0 0;padding:.6rem;font:inherit;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:.5rem}
 textarea{font-family:ui-monospace,monospace;font-size:.85rem;word-break:break-all}
 .modes{display:grid;gap:.6rem;grid-template-columns:repeat(auto-fit,minmax(11rem,1fr))}
 .modes label{border:2px solid var(--line);border-radius:.6rem;padding:.7rem;cursor:pointer;display:block}
@@ -194,8 +198,14 @@ def setup_form(buddy, t, is_open):
     key_help = t["invite_key_help"].format(tag=invite_tag)
     if options.get("invite_key"):
         key_help = f"{t['invite_key_set']} {key_help}"
+    chosen = options.get("language") or ""
+    languages = "".join(
+        f"<option value='{value}'{' selected' if value == chosen else ''}>{esc(label)}</option>"
+        for value, label in (("", t["auto"]), ("en", "English"), ("da", "Dansk"))
+    )
     form = f"""<form method='post' action='save' autocomplete='off'>
 <h2>{esc(t["what"])}</h2><div class='modes'>{modes}</div>
+<label class='field'>{esc(t["language"])}<select name='language'>{languages}</select></label>
 <label class='field'>{esc(t["name"])}<input type='text' name='name' maxlength='40' value='{esc(options.get("name") or "")}'></label>
 <p class='hint'>{esc(t["name_help"])}</p>
 <div class='if-send'><label class='field'>{esc(t["code"])}<textarea name='code' rows='3' placeholder='{invite.PREFIX}…'></textarea></label>

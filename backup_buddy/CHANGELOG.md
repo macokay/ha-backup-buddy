@@ -1,3 +1,7 @@
+## 0.2.2
+
+- Choose English or Danish for the page. The default follows the browser.
+
 ## 0.2.1
 
 - The page lists each backup once and deletes its details file with it.

@@ -1,4 +1,7 @@
 configuration:
+  language:
+    name: Sprog på siden
+    description: "en eller da. Tom følger browseren."
   receive:
     name: Modtag backups
     description: Lad din ven gemme backups her.
