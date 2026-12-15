@@ -35,11 +35,15 @@ The message under the backup tells you which of these it is:
 | Message | Cause | What to do |
 |---|---|---|
 | Friend refused the password | The password in your code changed, or your friend reinstalled | Ask for a new code and paste it |
-| Could not reach your friend, or there is no room | Your friend's Home Assistant is off, their Tailscale is down, or their disk limit is reached | Ask your friend to look at their page. If it is full, they delete files or raise the size limit |
+| Could not reach your friend, or there is no room: your friend has no room left | Your friend's disk limit is reached | Ask your friend to delete old backups on their page or raise the limit. Your Home Assistant's own retention also frees room |
+| Could not reach your friend, or there is no room | Your friend's Home Assistant is off, or their Tailscale is down | Ask your friend to look at their page |
 | ...only N of M bytes arrived | The line broke during the upload | Try again. The half file was deleted by itself |
 
 The sensors tell the same story: **Buddy online** is off when your friend does not answer, and **Receiving
 paused** is on when you are full.
+
+If the add-on itself stops, for example because Tailscale crashed inside it, turn on **Watchdog** on the
+add-on's Info page. Home Assistant then starts it again.
 
 ## Two Backup Buddy apps in the app store
 
@@ -49,7 +53,7 @@ other. Its settings and Tailscale devices are separate.
 ## My friend's backup is not here, but they say it was sent
 
 - On your page, check **Stored for your friend**. Only complete backups are listed.
-- Check **Receiving paused** and the size limit.
+- Check **Receiving paused** and the size limit. When you are full, nothing new is accepted, but your friend can still delete.
 - Your receiving device must be **Connected** when they send.
 
 ## Tailscale says the device is not allowed to use the tag

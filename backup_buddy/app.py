@@ -27,6 +27,7 @@ from urllib.parse import parse_qs, quote, unquote, urlsplit
 sys.path.insert(0, str(Path(__file__).parent))
 
 import page
+import quota_proxy
 import settings
 import supervisor
 from invite import parse_target
@@ -35,6 +36,7 @@ DATA = Path("/data")
 INBOX = DATA / "inbox"
 USER = "backup"
 RECEIVE_PORT = 8080
+FILE_SERVER_PORT = 8082
 SEND_PORT = 8081
 PAGE_PORT = 8099
 INGRESS_PROXY = "172.30.32.2"
@@ -193,6 +195,7 @@ class Buddy:
         self.forwarder = None
         self.paused = False
         self.announced = False
+        self.csrf = secrets.token_urlsafe(16)
 
     @property
     def can_receive(self):
@@ -216,7 +219,7 @@ class Buddy:
                 "webdav",
                 str(INBOX),
                 "--addr",
-                f"127.0.0.1:{RECEIVE_PORT}",
+                f"127.0.0.1:{FILE_SERVER_PORT}",
                 "--htpasswd",
                 str(htpasswd),
             ]
@@ -242,6 +245,15 @@ class Buddy:
             log("Receiving needs a password of at least 12 characters.")
         if self.target:
             self.start_forwarder()
+        if self.can_receive:
+            self.start_webdav()
+            # Everything the friend sends goes through the guard, which keeps the size limit.
+            guard = quota_proxy.Guard(
+                ("127.0.0.1", RECEIVE_PORT),
+                ("127.0.0.1", FILE_SERVER_PORT),
+                lambda: self.quota - used_bytes(),
+            )
+            threading.Thread(target=guard.serve_forever, daemon=True).start()
         self.token = read_token()
         server = ThreadingHTTPServer((self.address, PAGE_PORT), make_handler(self))
         threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -255,14 +267,11 @@ class Buddy:
                     sys.exit(f"{child.args[0]} stopped")
             if self.can_receive:
                 full = used_bytes() > self.quota
+                if full and not self.paused:
+                    log(
+                        "Size limit reached, new uploads are refused until there is room."
+                    )
                 self.paused = full
-                if full and self.webdav:
-                    log("Size limit reached, receiving is paused.")
-                    self.webdav.terminate()
-                    self.webdav.wait()
-                    self.webdav = None
-                elif not full and not self.webdav:
-                    self.start_webdav()
             for node in self.nodes.values():
                 node.announce()
             self.discover()
@@ -370,6 +379,8 @@ def make_handler(buddy):
         def do_GET(self):
             url = urlsplit(self.path)
             path = unquote(url.path)
+            if path == "/api/health":
+                return self.reply(b'{"ok":true}', "application/json")
             if path == "/api/status":
                 return self.send_status()
             if not self.allowed():
@@ -382,7 +393,9 @@ def make_handler(buddy):
             given = self.headers.get("Authorization", "").encode()
             if not hmac.compare_digest(given, f"Bearer {buddy.token}".encode()):
                 return self.send_error(401)
-            (DATA / "integration_seen").touch()
+            marker = DATA / "integration_seen"
+            if not marker.exists():
+                marker.touch()
             self.reply(json.dumps(buddy.status()).encode(), "application/json")
 
         def do_POST(self):
@@ -395,6 +408,10 @@ def make_handler(buddy):
             }
             path = urlsplit(self.path).path
             location = "./"
+            # Every form carries a token that only the page itself knows, so another web
+            # page cannot make the browser send a delete or a save on its own.
+            if not hmac.compare_digest(form.get("_t", ""), buddy.csrf):
+                return self.show(error="err_token")
             if path == "/save":
                 try:
                     self.save(form)

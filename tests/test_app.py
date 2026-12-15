@@ -125,6 +125,7 @@ class PageTest(unittest.TestCase):
         buddy.target = app.parse_target(options.get("send_to"))
         buddy.send_password = options.get("send_password", "")
         buddy.quota = 10 * 1024**3
+        buddy.csrf = "token-123"
         buddy.nodes = {"receive": FakeNode()} if buddy.receive else {}
         return page.render(buddy, "da")
 
@@ -132,6 +133,13 @@ class PageTest(unittest.TestCase):
         body = self.render(receive=False)
         self.assertIn("Hvad vil du?", body)
         self.assertNotIn("Din kode", body)
+
+    def test_every_form_carries_the_token(self):
+        options = {"receive": True, "receive_password": "a-long-password"}
+        body = self.render(**options)
+        forms = body.count("<form ")
+        self.assertGreaterEqual(forms, 2)
+        self.assertEqual(body.count("name='_t' value='token-123'"), forms)
 
     def test_code_needs_a_tailscale_key(self):
         options = {

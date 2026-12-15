@@ -29,7 +29,7 @@ different Tailscale networks:
 | Integration `backup_buddy` | Home Assistant | A backup location. Sends, lists, downloads and deletes backups, and shows the sensors |
 | Add-on, page | Add-on container, port 8099 | The setup page, shown inside Home Assistant. Also the status for the integration |
 | Add-on, receiving device | Add-on container | A Tailscale device in your network, in userspace mode |
-| Add-on, storage | Add-on container | A password-protected file server (rclone, WebDAV) on `127.0.0.1:8080`, reachable only through the receiving device |
+| Add-on, storage | Add-on container | A password-protected file server (rclone, WebDAV) on `127.0.0.1:8082`, behind a small guard on `127.0.0.1:8080` that refuses writes that do not fit. Reachable only through the receiving device |
 | Add-on, sending device | Add-on container | A Tailscale device in your friend's network, with all inbound connections refused |
 | Add-on, forwarder | Add-on container, port 8081 | Passes the integration's uploads through the sending device to your friend |
 
@@ -57,7 +57,7 @@ decides which backups are deleted.
 |---|---|
 | Read your backups | **No.** They are encrypted with your key, which your friend never sees |
 | Delete your backups | **Yes.** It is their disk. Keep another copy elsewhere |
-| Fill your disk | Only up to the limit you set. Receiving pauses above it, checked every ten seconds |
+| Fill your disk | Only up to the limit you set. Above it, new uploads are refused at once, so a backup that does not fit never starts. Your friend can still delete old backups, and you can still download them |
 | Reach your Home Assistant or other devices | **No**, if the [access rules](tailscale.md) are in place. Their sending device can only reach port 8080 of your receiving device |
 | Reach your Tailscale network at all | Only through that one device and that one port |
 | Learn your address | They see your Tailscale address of the receiving device, and the name you wrote on the page |
@@ -98,7 +98,7 @@ friend's backup in your own.
 | Your Tailscale network | Your friend's backup can no longer reach you. Your own sending still works |
 | Your friend's Tailscale network | Your sending stops. Receiving still works |
 | Your friend's Home Assistant | Your backups cannot be sent until it is back. Local and other locations are unaffected |
-| Your disk fills up | Receiving pauses and the sensor **Receiving paused** turns on |
+| Your disk fills up | New uploads are refused and the sensor **Receiving paused** turns on. Deleting and downloading still work, so your friend's retention can make room by itself |
 
 Home Assistant reports a failed location for that backup only. The other locations are not affected.
 

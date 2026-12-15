@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.4
+- A full disk no longer locks up: new uploads that do not fit are refused at once, while deleting and downloading keep working.
+- The add-on has a health check, so Home Assistant can restart it if it stops (turn on Watchdog).
+- The status call no longer writes to disk every time.
+- The page's buttons carry a token, so other web pages cannot press them.
+- Clear message when the friend has no room.
+
 ## 0.2.3
 - Guides with screenshots: setup, Tailscale, how it works, restore and troubleshooting. The README and the add-on documentation point to them.
 
