@@ -1,5 +1,8 @@
 """A guard in front of the file server that keeps the friend inside the size limit.
 
+The file server listens on a unix socket, so the guard is the only thing in the add-on that
+the friend can reach over Tailscale. Anything else on a TCP port would be open to the friend too.
+
 It reads the first line and headers of each request and nothing else. Writes that do not
 fit are refused with 507 at once. Everything else, including reading and deleting, always
 goes through, so a full disk can be emptied from the other side. The body is passed on as
@@ -54,6 +57,20 @@ def one_request_only(head):
     return ("\r\n".join(kept) + "\r\nConnection: close\r\n\r\n").encode("latin-1")
 
 
+def connect(upstream):
+    """Open the file server: a unix socket path, or a (host, port) pair."""
+    if isinstance(upstream, str):
+        sock = socket.socket(socket.AF_UNIX)
+        sock.settimeout(10)
+        try:
+            sock.connect(upstream)
+        except OSError:
+            sock.close()
+            raise
+        return sock
+    return socket.create_connection(upstream, timeout=10)
+
+
 def pump(source, target, budget=None, already=0):
     """Copy bytes until one side ends or the budget is spent. True if the budget ran out."""
     sent = already
@@ -80,15 +97,20 @@ class Handler(socketserver.BaseRequestHandler):
         if method in WRITE_METHODS:
             room = self.server.room()
             length = headers.get("content-length", "")
-            if room <= 0 or (length.isdigit() and int(length) > room):
-                client.sendall(REFUSAL)
-                return
-            if len(rest) > room:
+            if (
+                room <= 0
+                or (length.isdigit() and int(length) > room)
+                or len(rest) > room
+            ):
+                self.server.log(
+                    "Refused an upload from your friend: not enough room "
+                    f"({max(room, 0) / 1024**3:.1f} GB left)."
+                )
                 client.sendall(REFUSAL)
                 return
             budget = room
         try:
-            upstream = socket.create_connection(self.server.upstream, timeout=10)
+            upstream = connect(self.server.upstream)
         except OSError:
             return
         with upstream:
@@ -105,6 +127,9 @@ class Handler(socketserver.BaseRequestHandler):
             def upload():
                 if pump(client, upstream, budget, len(rest)):
                     # More came than there was room for: cut the upload off.
+                    self.server.log(
+                        "Cut off an upload from your friend: it ran over the size limit."
+                    )
                     end_both()
 
             writer = threading.Thread(target=upload, daemon=True)
@@ -119,7 +144,8 @@ class Guard(socketserver.ThreadingTCPServer):
     allow_reuse_address = True
     daemon_threads = True
 
-    def __init__(self, listen, upstream, room):
+    def __init__(self, listen, upstream, room, log=lambda message: None):
         super().__init__(listen, Handler)
         self.upstream = upstream
         self.room = room
+        self.log = log

@@ -1,0 +1,64 @@
+name: Images
+
+on:
+  push:
+    branches: [main]
+    paths: ["backup_buddy/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: images-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  image:
+    name: image (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-latest
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build and push the add-on image, unless this version is already published
+        env:
+          ARCH: ${{ matrix.arch }}
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          VERSION="$(sed -n 's/^version: "\(.*\)"$/\1/p' backup_buddy/config.yaml)"
+          IMAGE="ghcr.io/macokay/${ARCH}-backup-buddy"
+          # A published version is never overwritten, so a change to the docs does not touch what people run.
+          PULL="$(curl -s "https://ghcr.io/token?scope=repository:macokay/${ARCH}-backup-buddy:pull" | jq -r '.token // empty')"
+          CODE="$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer ${PULL}" \
+            -H "Accept: application/vnd.oci.image.manifest.v1+json,application/vnd.docker.distribution.manifest.v2+json,application/vnd.oci.image.index.v1+json" \
+            "https://ghcr.io/v2/macokay/${ARCH}-backup-buddy/manifests/${VERSION}")"
+          if [ "${CODE}" = "200" ]; then
+            echo "${IMAGE}:${VERSION} is already published, nothing to do"
+            exit 0
+          fi
+          docker build backup_buddy \
+            --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" \
+            --label "org.opencontainers.image.version=${VERSION}" \
+            --label "io.hass.type=addon" --label "io.hass.arch=${ARCH}" --label "io.hass.version=${VERSION}" \
+            -t "${IMAGE}:${VERSION}" -t "${IMAGE}:latest"
+          echo "${TOKEN}" | docker login ghcr.io -u "${ACTOR}" --password-stdin
+          for TAG in "${VERSION}" latest; do
+            for TRY in 1 2 3; do
+              docker push "${IMAGE}:${TAG}" && break
+              [ "${TRY}" = "3" ] && exit 1
+              sleep 15
+            done
+          done

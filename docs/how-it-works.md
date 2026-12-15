@@ -29,7 +29,7 @@ different Tailscale networks:
 | Integration `backup_buddy` | Home Assistant | A backup location. Sends, lists, downloads and deletes backups, and shows the sensors |
 | Add-on, page | Add-on container, port 8099 | The setup page, shown inside Home Assistant. Also the status for the integration |
 | Add-on, receiving device | Add-on container | A Tailscale device in your network, in userspace mode |
-| Add-on, storage | Add-on container | A password-protected file server (rclone, WebDAV) on `127.0.0.1:8082`, behind a small guard on `127.0.0.1:8080` that refuses writes that do not fit. Reachable only through the receiving device |
+| Add-on, storage | Add-on container | A password-protected file server (rclone, WebDAV) on a local socket, so no network port of its own, behind a small guard on `127.0.0.1:8080` that refuses writes that do not fit. The guard is the only thing your friend can reach, through the receiving device. The guard says in the add-on log when it refuses or cuts off an upload |
 | Add-on, sending device | Add-on container | A Tailscale device in your friend's network, with all inbound connections refused |
 | Add-on, forwarder | Add-on container, port 8081 | Passes the integration's uploads through the sending device to your friend |
 
@@ -104,9 +104,11 @@ Home Assistant reports a failed location for that backup only. The other locatio
 
 ## How the add-on is delivered
 
-Every release builds the add-on image in GitHub Actions, for amd64 and aarch64, and publishes it at
-`ghcr.io/macokay/<arch>-backup-buddy`. Home Assistant pulls that image, so what you run is exactly what CI built
-from the tagged release. The `Dockerfile` is still in the repository, and CI builds it on every change.
+When a new version of the add-on is merged to `main`, GitHub Actions builds the image for amd64 and aarch64 and
+publishes it at `ghcr.io/macokay/<arch>-backup-buddy`, before anything is tagged. A version that is published is
+never overwritten. The release waits for both images and fails if they are missing. Home Assistant pulls that
+image, so what you run is exactly what CI built. The `Dockerfile` is still in the repository, and CI builds it on
+every change.
 
 ## Code layout
 
