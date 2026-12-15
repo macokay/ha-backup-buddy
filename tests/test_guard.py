@@ -151,7 +151,9 @@ class GuardTest(unittest.TestCase):
         self.assertNotIn(b"204", answer)
 
     def test_a_chunked_upload_that_fits_goes_through(self):
-        request = b"PUT /a.tar HTTP/1.1\r\nHost: x\r\nTransfer-Encoding: chunked\r\n\r\n"
+        request = (
+            b"PUT /a.tar HTTP/1.1\r\nHost: x\r\nTransfer-Encoding: chunked\r\n\r\n"
+        )
         self.assertIn(b"204", ask(self.port, request, b"5\r\nhello\r\n0\r\n\r\n"))
 
     def test_garbage_is_ignored(self):
