@@ -30,7 +30,9 @@ TEXT = {
         "invite_key_help": "In your Tailscale admin console: Settings > Keys > Generate auth key, with the tag {tag}, used once.",
         "invite_key_set": "A key is saved. Leave empty to keep it.",
         "rule": "The access rule your Tailscale network needs",
-        "rule_help": "Add it once under Access controls. Then your friend can reach this one port and nothing else.",
+        "rule_help": "Add these under Access controls.",
+        "rule_warning": "Important: a new Tailscale network lets every device reach everything, your friend's too. "
+        'Delete the rule that has "*" as its source (src), and use the rules below. Without this your friend\'s device can reach your whole network.',
         "quota": "Room for your friend (GB)",
         "advanced": "Advanced",
         "hostname": "Device name in Tailscale",
@@ -87,7 +89,9 @@ TEXT = {
         "invite_key_help": "I dit Tailscale admin: Settings > Keys > Generate auth key, med tagget {tag}, til én brug.",
         "invite_key_set": "Der er gemt en nøgle. Lad feltet være tomt for at beholde den.",
         "rule": "Adgangsreglen, dit Tailscale-net skal have",
-        "rule_help": "Sæt den ind én gang under Access controls. Så kan din ven kun nå denne ene port.",
+        "rule_help": "Sæt disse ind under Access controls.",
+        "rule_warning": "Vigtigt: et nyt Tailscale-net lader alle enheder nå alt, også din vens. "
+        'Slet reglen, der har "*" som kilde (src), og brug reglerne herunder. Ellers kan din vens enhed nå hele dit net.',
         "quota": "Plads til din ven (GB)",
         "advanced": "Avanceret",
         "hostname": "Enhedsnavn i Tailscale",
@@ -163,7 +167,11 @@ def rule(receive_tag, send_tag):
                 receive_tag: ["autogroup:admin"],
                 send_tag: ["autogroup:admin"],
             },
-            "grants": [{"src": [send_tag], "dst": [receive_tag], "ip": ["tcp:8080"]}],
+            "grants": [
+                # Your own devices keep full access. Tagged devices only get what is listed.
+                {"src": ["autogroup:member"], "dst": ["*"], "ip": ["*"]},
+                {"src": [send_tag], "dst": [receive_tag], "ip": ["tcp:8080"]},
+            ],
         },
         indent=2,
     )
@@ -195,6 +203,7 @@ def setup_form(buddy, t, is_open):
 <div class='if-receive'><label class='field'>{esc(t["invite_key"])}<input type='password' name='invite_key' autocomplete='new-password' placeholder='tskey-auth-…'></label>
 <p class='hint'>{esc(key_help)}</p>
 <label class='field'>{esc(t["quota"])}<input type='number' name='quota_gb' min='1' max='1000' value='{int(options.get("quota_gb") or 10)}'></label>
+<p class='banner'>{esc(t["rule_warning"])}</p>
 <details><summary>{esc(t["rule"])}</summary><p class='hint'>{esc(t["rule_help"])}</p><pre>{esc(rule(receive_tag, invite_tag))}</pre></details></div>
 <details><summary>{esc(t["advanced"])}</summary>
 <label class='field'>{esc(t["hostname"])}<input type='text' name='hostname' value='{esc(options.get("hostname") or "backup-buddy")}'></label>

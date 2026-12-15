@@ -4,9 +4,9 @@ Thanks for helping. Changes are made carefully, because people run this in their
 
 ## Ground rules
 
-- **Commands need care.** A new command that can stop a device or lose data must be disabled by default.
+- **Stay closed.** Anything that lets the friend reach more, or gives the add-on more access, needs a reason in the pull request.
 - **No secrets or personal data** in code, tests, logs, issues or screenshots. Use placeholders such as `192.0.2.10`.
-- **Say what you tested.** Devices and firmware versions differ. State your model and firmware.
+- **Say what you tested.** State your setup: send, receive or both, and amd64 or aarch64.
 
 ## Workflow
 
@@ -28,7 +28,7 @@ Thanks for helping. Changes are made carefully, because people run this in their
 4. Update `docs/CHANGELOG.md`.
 5. Open a pull request. Squash merge is used. Keep one logical change per pull request.
 
-Tests run against a fake device or service that answers with cleaned data from a real one.
+Tests run against a stand-in for the add-on and the friend's storage.
 
 ## Commits
 

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Questions and ideas
+    url: https://github.com/macokay/ha-backup-buddy/discussions
+    about: Ask how to set things up or share what works for you.
+  - name: Security vulnerability
+    url: https://github.com/macokay/ha-backup-buddy/security/advisories/new
+    about: Report privately. Do not open a public issue.

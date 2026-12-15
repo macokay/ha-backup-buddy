@@ -18,7 +18,8 @@ Start the add-on, open its **Web UI** and choose what you want:
 
 ### If you receive
 
-1. In your Tailscale admin console, add the access rule shown on the page (below) under **Access controls**.
+1. In your Tailscale admin console, set the [access rules](#access-rules-only-if-you-receive) under **Access controls**.
+   Do not skip this: without it your friend's device can reach your whole network.
 2. Create an auth key under **Settings > Keys** with the tag `tag:backup-sender`, used once.
 3. Put your name and the key on the page and save.
 4. After the restart, open the login link and approve the device in your network.
@@ -34,19 +35,26 @@ Home Assistant shows **Backup Buddy** as discovered under **Settings > Devices &
 there is nothing to fill in. If you send, turn it on under **Settings > System > Backups**, with
 **encryption**, and save your encryption key somewhere other than where your backups go.
 
-## Access rule
+## Access rules (only if you receive)
 
-Your friend's sending device sits in your network, so limit what it can reach:
+Your friend's sending device sits **in your network**. A new Tailscale network has a rule that lets every
+device reach everything, so your friend's device could reach all of yours.
+
+**Delete the rule that has `"*"` as its source** (`src`, in `grants` or `acls`), and use these:
 
 ```json
 "tagOwners": {
   "tag:backup-inbox": ["autogroup:admin"],
   "tag:backup-sender": ["autogroup:admin"]
 },
-"grants": [ { "src": ["tag:backup-sender"], "dst": ["tag:backup-inbox"], "ip": ["tcp:8080"] } ]
+"grants": [
+  { "src": ["autogroup:member"], "dst": ["*"], "ip": ["*"] },
+  { "src": ["tag:backup-sender"], "dst": ["tag:backup-inbox"], "ip": ["tcp:8080"] }
+]
 ```
 
-Check that no other rule gives tagged devices more, for example a rule with `"src": ["*"]`.
+The first grant keeps full access for your own devices. Tagged devices, such as your friend's, only get
+what is listed. If you have other tagged devices that need access, give them their own rule.
 
 ## Restore
 

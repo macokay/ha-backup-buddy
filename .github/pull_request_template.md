@@ -6,7 +6,7 @@
 
 - [ ] Tests added or updated, and `python -m pytest` passes
 - [ ] `ruff check .` and `ruff format --check .` pass
-- [ ] Checked against a real device or service (or marked as untested below)
+- [ ] Checked on a running Home Assistant (or marked as untested below)
 - [ ] `docs/CHANGELOG.md` updated
 - [ ] English and Danish translations updated
 - [ ] No passwords, serial numbers, IP addresses or personal data in code, tests or logs

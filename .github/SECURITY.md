@@ -14,11 +14,19 @@ Only the latest release receives fixes. The project is under development.
 
 ## Security model
 
-- The add-on talks to Tailscale and to the one address in *Send to*. Backups are encrypted by Home Assistant before they leave.
-- The status page is only served to the Home Assistant ingress proxy, to administrators.
+- **The receiver must restrict its Tailscale access rules.** The friend's sending device is a member of the
+  receiver's network. With Tailscale's default allow-all rule it can reach every device there. See the
+  [access rules](../backup_buddy/DOCS.md#access-rules-only-if-you-receive). The add-on cannot check them.
+- The add-on talks to Tailscale and to the friend's address from the invitation code, which must be a
+  Tailscale address. Turn on encryption for the backups; Backup Buddy does not encrypt them itself.
+- The friend who stores your backups can delete them, and cannot read them without your encryption key.
+- The web page is only served to the Home Assistant ingress proxy. The integration reads the status with
+  a random token, over Home Assistant's internal network.
+- An invitation code holds a password and a Tailscale auth key. Send it privately and use one-time keys.
 - Passwords and keys are never logged.
 
 ## Supply chain
 
+- The integration has no dependencies outside Home Assistant.
 - Base image `tailscale/tailscale`, pinned by digest. Alpine packages: python3, rclone, socat, apache2-utils.
 - Actions are pinned to commit SHAs and updated by Dependabot.

@@ -1,0 +1,33 @@
+{
+  "config": {
+    "flow_title": "Backup Buddy",
+    "step": {
+      "confirm": {
+        "title": "Add Backup Buddy",
+        "description": "Everything is set up in the add-on. Add it, then turn it on under Settings > System > Backups."
+      },
+      "reconfigure": {
+        "title": "Language",
+        "data": {
+          "language": "Language of the entity names"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "The add-on does not answer."
+    },
+    "abort": {
+      "not_found": "Nothing found. Install the Backup Buddy add-on and finish the setup on its page first.",
+      "reconfigure_successful": "Saved.",
+      "already_configured": "Already added."
+    }
+  },
+  "selector": {
+    "language": {
+      "options": {
+        "en": "English",
+        "da": "Dansk"
+      }
+    }
+  }
+}

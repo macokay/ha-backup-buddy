@@ -1,0 +1,40 @@
+name: Bug report
+description: Something does not work or shows a wrong value
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Please do not paste passwords, invitation codes, keys or login links. Replace them with placeholders.
+  - type: input
+    id: version
+    attributes:
+      label: Backup Buddy version
+      description: Add-on and integration, for example `0.2.0`.
+    validations:
+      required: true
+  - type: input
+    id: homeassistant
+    attributes:
+      label: Home Assistant version
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Setup
+      description: Send, receive or both, and the processor type (amd64 or aarch64).
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect, and what happened?
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs and diagnostics
+      description: Lines from the add-on log, and lines in the Home Assistant log that mention `backup_buddy`. Remove addresses and login links before you share them.
+      render: text
