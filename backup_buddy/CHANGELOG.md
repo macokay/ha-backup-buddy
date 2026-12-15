@@ -1,3 +1,7 @@
+## 0.2.1
+
+- The page lists each backup once and deletes its details file with it.
+
 ## 0.2.0
 
 - Setup page in the add-on: choose send, receive or both.

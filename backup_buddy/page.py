@@ -155,7 +155,7 @@ pre{background:var(--bg);border-radius:.5rem;padding:.7rem;overflow:auto;font-si
 .dot{display:inline-block;width:.6rem;height:.6rem;border-radius:50%;background:var(--line);margin-right:.45rem}
 .dot.on{background:#3fb27f}
 .banner{border:2px solid var(--accent);border-radius:.6rem;padding:.7rem;margin:1rem 0}
-table{width:100%;border-collapse:collapse}td{padding:.4rem .4rem .4rem 0;border-top:1px solid var(--line);word-break:break-all}
+table{width:100%;border-collapse:collapse}td.fit{white-space:nowrap;width:1%}td{padding:.4rem .4rem .4rem 0;border-top:1px solid var(--line);word-break:break-all}
 a{color:var(--accent)}form.inline{display:inline}
 """
 
@@ -286,9 +286,9 @@ def stored(buddy, t):
     for name, size in files:
         confirm = esc(json.dumps(t["confirm"]))
         parts.append(
-            f"<tr><td>{esc(name)}</td><td>{size / 1024**2:.0f}&nbsp;MB</td>"
-            f"<td><a href='file/{quote(name)}' download>{esc(t['download'])}</a></td>"
-            f"<td><form class='inline' method='post' action='delete' onsubmit=\"return confirm({confirm})\">"
+            f"<tr><td>{esc(name)}</td><td class='fit'>{size / 1024**2:.0f}&nbsp;MB</td>"
+            f"<td class='fit'><a href='file/{quote(name)}' download>{esc(t['download'])}</a></td>"
+            f"<td class='fit'><form class='inline' method='post' action='delete' onsubmit=\"return confirm({confirm})\">"
             f"<input type='hidden' name='name' value='{esc(name)}'><button>{esc(t['delete'])}</button></form></td></tr>"
         )
     return "".join(parts) + "</table></div>"
