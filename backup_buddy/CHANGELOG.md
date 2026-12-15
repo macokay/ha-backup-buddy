@@ -1,3 +1,7 @@
+## 0.2.9
+
+- No change to the add-on itself. The integration refuses to send an unencrypted backup.
+
 ## 0.2.8
 
 - The size guard looks at the disk during an upload, so uploads at the same time cannot go over the limit together.

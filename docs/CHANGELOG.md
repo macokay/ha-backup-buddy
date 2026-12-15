@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.9
+- A backup that is not encrypted is no longer sent to your friend. It fails with a clear message, since your friend could read it.
+- A pull request that changes what goes into the add-on image now has to raise the version, so a change is never left without a build.
+- The restore guide says to switch the old machine off first.
+
 ## 0.2.8
 - Several uploads at the same time can no longer fill the disk together: the guard looks at the disk again while an upload runs.
 

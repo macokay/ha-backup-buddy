@@ -113,7 +113,7 @@ Only if you send:
 
 1. Go to **Settings → System → Backups → Automatic backups**.
 2. Under **Locations**, turn on **Backup Buddy**.
-3. Keep **encryption** on. Home Assistant shows you an encryption key the first time. **Save it somewhere
+3. Keep **encryption** on. Backup Buddy only sends encrypted backups and says so when one is not, because your friend could read a backup that is not encrypted. Home Assistant shows you an encryption key the first time. **Save it somewhere
    that is not one of your backup locations**, for example a password manager.
 
 Backup Buddy sends whatever Home Assistant puts in the backup. It never looks inside, and your friend cannot

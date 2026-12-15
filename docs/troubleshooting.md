@@ -37,6 +37,7 @@ The message under the backup tells you which of these it is:
 | Friend refused the password | The password in your code changed, or your friend reinstalled | Ask for a new code and paste it |
 | Could not reach your friend, or there is no room: your friend has no room left | Your friend's disk limit is reached | Ask your friend to delete old backups on their page or raise the limit. Your Home Assistant's own retention also frees room |
 | Could not reach your friend, or there is no room | Your friend's Home Assistant is off, or their Tailscale is down | Ask your friend to look at their page |
+| This backup is not encrypted, so it was not sent | The backup was made without encryption | Turn on encryption for your backups under **Settings → System → Backups**, or leave Backup Buddy out of that one backup |
 | ...only N of M bytes arrived | The line broke during the upload | Try again. The half file was deleted by itself |
 
 The sensors tell the same story: **Buddy online** is off when your friend does not answer, and **Receiving

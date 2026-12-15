@@ -18,7 +18,7 @@ Only the latest release receives fixes. The project is under development.
   receiver's network. With Tailscale's default allow-all rule it can reach every device there. See the
   [access rules](../backup_buddy/DOCS.md#access-rules-only-if-you-receive). The add-on cannot check them.
 - The add-on talks to Tailscale and to the friend's address from the invitation code, which must be a
-  Tailscale address. Turn on encryption for the backups; Backup Buddy does not encrypt them itself.
+  Tailscale address. Backup Buddy does not encrypt anything itself: it refuses to send a backup that Home Assistant has not encrypted.
 - The friend who stores your backups can delete them, and cannot read them without your encryption key.
 - The web page is only served to the Home Assistant ingress proxy. The integration reads the status with
   a random token, over Home Assistant's internal network.

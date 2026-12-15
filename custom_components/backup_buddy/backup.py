@@ -149,6 +149,12 @@ class BuddyBackupAgent(BackupAgent):
         on_progress: OnProgressCallback,
         **kwargs: Any,
     ) -> None:
+        if not backup.protected:
+            # Your friend can only be kept from reading it when it is encrypted.
+            raise BackupAgentError(
+                "This backup is not encrypted, so it was not sent. Turn on encryption "
+                "for the backup, or leave Backup Buddy out of this one."
+            )
         dav = self._coordinator.dav
         archive, details = _filenames(backup)
         sent = 0
