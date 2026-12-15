@@ -3,26 +3,27 @@
 import socket
 import socketserver
 import sys
+import tempfile
 import threading
 import time
 import unittest
 from pathlib import Path
 
 import pytest
+import pytest_socket
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "backup_buddy"))
 
 import quota_proxy  # noqa: E402
 
 
-class Upstream(socketserver.ThreadingTCPServer):
-    """Stands in for rclone: reads the request and answers 204, and remembers what it saw."""
+class Upstream(socketserver.ThreadingUnixStreamServer):
+    """Stands in for rclone on its unix socket: answers 204, and remembers what it saw."""
 
-    allow_reuse_address = True
     daemon_threads = True
 
-    def __init__(self):
-        super().__init__(("127.0.0.1", 0), UpstreamHandler)
+    def __init__(self, path):
+        super().__init__(path, UpstreamHandler)
         self.seen = []
 
 
@@ -71,16 +72,19 @@ def ask(port, request, extra=b""):
 class GuardTest(unittest.TestCase):
     @pytest.fixture(autouse=True)
     def _sockets(self, socket_enabled):
+        # The stand-in file server lives on a unix socket, like rclone does.
+        pytest_socket.socket_allow_hosts(["127.0.0.1"], allow_unix_socket=True)
         yield
 
     def setUp(self):
-        self.upstream = Upstream()
+        self.folder = tempfile.TemporaryDirectory(dir="/tmp")
+        self.path = f"{self.folder.name}/file-server.sock"
+        self.upstream = Upstream(self.path)
         threading.Thread(target=self.upstream.serve_forever, daemon=True).start()
         self.room = 1000
+        self.logs = []
         self.guard = quota_proxy.Guard(
-            ("127.0.0.1", 0),
-            ("127.0.0.1", self.upstream.server_address[1]),
-            lambda: self.room,
+            ("127.0.0.1", 0), self.path, lambda: self.room, self.logs.append
         )
         threading.Thread(target=self.guard.serve_forever, daemon=True).start()
         self.port = self.guard.server_address[1]
@@ -89,6 +93,7 @@ class GuardTest(unittest.TestCase):
         for server in (self.guard, self.upstream):
             server.shutdown()
             server.server_close()
+        self.folder.cleanup()
 
     def put(self, length, body=b""):
         return ask(
@@ -104,6 +109,9 @@ class GuardTest(unittest.TestCase):
     def test_a_write_that_does_not_fit_is_refused_before_it_starts(self):
         self.assertIn(b"507", self.put(5000))
         self.assertEqual(self.upstream.seen, [])
+        self.assertEqual(len(self.logs), 1)
+        self.assertIn("not enough room", self.logs[0])
+        self.assertNotIn("a.tar", self.logs[0])
 
     def test_nothing_is_written_when_full_but_reading_and_deleting_still_work(self):
         self.room = 0
@@ -132,6 +140,10 @@ class GuardTest(unittest.TestCase):
         self.assertNotIn(b"204", answer)
         self.assertEqual(self.upstream.seen, [])
 
+    def test_the_file_server_is_not_on_a_tcp_port(self):
+        self.assertIsInstance(self.guard.upstream, str)
+        self.assertEqual(self.upstream.address_family, socket.AF_UNIX)
+
     def test_an_upload_that_runs_over_in_the_middle_is_cut_off(self):
         self.room = 100
         with socket.create_connection(("127.0.0.1", self.port), timeout=5) as sock:
@@ -149,6 +161,8 @@ class GuardTest(unittest.TestCase):
             except OSError:
                 pass
         self.assertNotIn(b"204", answer)
+        time.sleep(0.3)
+        self.assertTrue(any("Cut off" in line for line in self.logs))
 
     def test_a_chunked_upload_that_fits_goes_through(self):
         request = (

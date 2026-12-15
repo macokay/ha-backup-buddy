@@ -36,7 +36,7 @@ DATA = Path("/data")
 INBOX = DATA / "inbox"
 USER = "backup"
 RECEIVE_PORT = 8080
-FILE_SERVER_PORT = 8082
+FILE_SERVER_SOCKET = "/tmp/file-server.sock"
 SEND_PORT = 8081
 PAGE_PORT = 8099
 INGRESS_PROXY = "172.30.32.2"
@@ -212,6 +212,7 @@ class Buddy:
             capture_output=True,
         )
         htpasswd.chmod(0o600)
+        Path(FILE_SERVER_SOCKET).unlink(missing_ok=True)
         self.webdav = subprocess.Popen(
             [
                 "rclone",
@@ -219,7 +220,7 @@ class Buddy:
                 "webdav",
                 str(INBOX),
                 "--addr",
-                f"127.0.0.1:{FILE_SERVER_PORT}",
+                f"unix://{FILE_SERVER_SOCKET}",
                 "--htpasswd",
                 str(htpasswd),
             ]
@@ -247,11 +248,16 @@ class Buddy:
             self.start_forwarder()
         if self.can_receive:
             self.start_webdav()
+            for _ in range(50):
+                if Path(FILE_SERVER_SOCKET).exists():
+                    break
+                time.sleep(0.2)
             # Everything the friend sends goes through the guard, which keeps the size limit.
             guard = quota_proxy.Guard(
                 ("127.0.0.1", RECEIVE_PORT),
-                ("127.0.0.1", FILE_SERVER_PORT),
+                FILE_SERVER_SOCKET,
                 lambda: self.quota - used_bytes(),
+                log,
             )
             threading.Thread(target=guard.serve_forever, daemon=True).start()
         self.token = read_token()

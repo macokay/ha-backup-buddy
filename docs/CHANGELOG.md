@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.7
+- The size limit can no longer be bypassed: the file server has no network port of its own, so your friend can only reach the guard that keeps the limit.
+- The add-on log says when an upload is refused or cut off because there is no room.
+- The add-on images are built when a new version is merged, so an update never waits for an image that does not exist yet. Pushing an image is retried.
+
 ## 0.2.6
 - The add-on is installed from a ready-made image for amd64 and aarch64 instead of being built on your Home Assistant. Updates are faster and the same for everyone.
 

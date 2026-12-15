@@ -1,3 +1,8 @@
+## 0.2.7
+
+- The file server listens on a local socket instead of a port, so the size limit cannot be bypassed.
+- The log says when an upload is refused for lack of room.
+
 ## 0.2.6
 
 - Installed from a ready-made image instead of being built on your Home Assistant.

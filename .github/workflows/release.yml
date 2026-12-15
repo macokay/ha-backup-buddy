@@ -32,40 +32,29 @@ jobs:
       pull-requests: read
 
   images:
-    name: image (${{ matrix.arch }})
+    name: images are published
     needs: [verify, ci]
-    runs-on: ${{ matrix.runner }}
-    permissions:
-      contents: read
-      packages: write
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - arch: amd64
-            runner: ubuntu-latest
-          - arch: aarch64
-            runner: ubuntu-24.04-arm
+    runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Build and push the add-on image
-        env:
-          ARCH: ${{ matrix.arch }}
-          TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          ACTOR: ${{ github.actor }}
+      - name: Wait for the images that the merge to main builds
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
-          IMAGE="ghcr.io/macokay/${ARCH}-backup-buddy"
-          docker build backup_buddy \
-            --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" \
-            --label "org.opencontainers.image.version=${VERSION}" \
-            --label "io.hass.type=addon" --label "io.hass.arch=${ARCH}" --label "io.hass.version=${VERSION}" \
-            -t "${IMAGE}:${VERSION}" -t "${IMAGE}:latest"
-          echo "${TOKEN}" | docker login ghcr.io -u "${ACTOR}" --password-stdin
-          docker push "${IMAGE}:${VERSION}"
-          docker push "${IMAGE}:latest"
+          for ARCH in amd64 aarch64; do
+            CODE=""
+            for TRY in $(seq 1 60); do
+              PULL="$(curl -s "https://ghcr.io/token?scope=repository:macokay/${ARCH}-backup-buddy:pull" | jq -r '.token // empty')"
+              CODE="$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer ${PULL}" \
+                -H "Accept: application/vnd.oci.image.manifest.v1+json,application/vnd.docker.distribution.manifest.v2+json,application/vnd.oci.image.index.v1+json" \
+                "https://ghcr.io/v2/macokay/${ARCH}-backup-buddy/manifests/${VERSION}")"
+              [ "${CODE}" = "200" ] && break
+              sleep 20
+            done
+            if [ "${CODE}" != "200" ]; then
+              echo "The ${ARCH} image for ${VERSION} is not published. Run the Images workflow, then run this one again." >&2
+              exit 1
+            fi
+            echo "${ARCH} ${VERSION} is published"
+          done
 
   publish:
     name: release
