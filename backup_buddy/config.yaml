@@ -1,8 +1,9 @@
 name: Backup Buddy
-version: "0.2.5"
+version: "0.2.6"
 slug: backup_buddy
 description: Swap encrypted Home Assistant backups with a friend over Tailscale.
 url: https://github.com/macokay/ha-backup-buddy
+image: ghcr.io/macokay/{arch}-backup-buddy
 arch:
   - amd64
   - aarch64

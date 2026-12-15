@@ -102,6 +102,12 @@ friend's backup in your own.
 
 Home Assistant reports a failed location for that backup only. The other locations are not affected.
 
+## How the add-on is delivered
+
+Every release builds the add-on image in GitHub Actions, for amd64 and aarch64, and publishes it at
+`ghcr.io/macokay/<arch>-backup-buddy`. Home Assistant pulls that image, so what you run is exactly what CI built
+from the tagged release. The `Dockerfile` is still in the repository, and CI builds it on every change.
+
 ## Code layout
 
 | Folder | Content |
