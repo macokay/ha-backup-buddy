@@ -141,6 +141,15 @@ class PageTest(unittest.TestCase):
 
 
 class InboxTest(unittest.TestCase):
+    def test_delete_takes_the_details_file_too(self):
+        with tempfile.TemporaryDirectory() as folder:
+            inbox = Path(folder)
+            for name in ("a.tar", "a.metadata.json", "b.tar"):
+                (inbox / name).write_text("x")
+            self.assertTrue(app.remove_backup("a.tar", inbox))
+            self.assertEqual(sorted(p.name for p in inbox.iterdir()), ["b.tar"])
+            self.assertFalse(app.remove_backup("../b.tar", inbox))
+
     def test_only_files_inside_the_inbox(self):
         with tempfile.TemporaryDirectory() as folder:
             inbox = Path(folder) / "inbox"

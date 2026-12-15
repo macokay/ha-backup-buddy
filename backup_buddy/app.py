@@ -51,6 +51,16 @@ def stored_file(name, inbox=INBOX):
     return None
 
 
+def remove_backup(name, inbox=INBOX):
+    """Delete a stored backup together with its details file."""
+    removed = False
+    for victim in (name, name.removesuffix(".tar") + ".metadata.json"):
+        if path := stored_file(victim, inbox):
+            path.unlink()
+            removed = True
+    return removed
+
+
 def used_bytes(inbox=INBOX):
     total = 0
     for root, _, files in os.walk(inbox):
@@ -285,7 +295,7 @@ class Buddy:
             return []
         return sorted(
             (p.name, p.stat().st_size)
-            for p in INBOX.glob("*")
+            for p in INBOX.glob("*.tar")
             if p.is_file() and not p.is_symlink()
         )
 
@@ -393,10 +403,8 @@ def make_handler(buddy):
                     return self.show(error="err_save")
                 location = "./?saved=1"
             elif path == "/delete":
-                target = stored_file(form.get("name", ""))
-                if target:
-                    target.unlink()
-                    log(f"Deleted {target.name}")
+                if remove_backup(form.get("name", "")):
+                    log(f"Deleted {form.get('name', '')}")
             elif path == "/logout":
                 node = buddy.nodes.get(form.get("role", ""))
                 if node:
