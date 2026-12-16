@@ -1,3 +1,7 @@
+## 0.2.11
+
+- The log no longer starts with a "config file not found" line.
+
 ## 0.2.10
 
 - Your friend can no longer get past the size limit and fill your disk. Only the actions Backup Buddy uses are accepted.

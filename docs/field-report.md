@@ -30,10 +30,11 @@ These are ideas. Neither of them runs live yet. Replace `notify.mobile_app_your_
         message: Backup Buddy cannot reach your friend.
 
 # Your friend can no longer store backups here.
-- alias: Backup Buddy receiving paused
+# Installed before 0.2.11? The entity ID is then binary_sensor.backup_buddy_receiving_paused.
+- alias: Backup Buddy full
   triggers:
     - trigger: state
-      entity_id: binary_sensor.backup_buddy_receiving_paused
+      entity_id: binary_sensor.backup_buddy_full
       to: "on"
   actions:
     - action: notify.mobile_app_your_phone

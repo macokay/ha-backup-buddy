@@ -130,7 +130,7 @@ If you send, turn it on under **Settings → System → Backups**, with **encryp
 | Entity | Type | Enabled | Description |
 |---|---|---|---|
 | Buddy online | Binary sensor | Yes, when you send | Your friend's storage answers |
-| Receiving paused | Binary sensor | Yes, when you receive | The size limit is reached |
+| Full | Binary sensor | Yes, when you receive | The size limit is reached |
 | Last backup from buddy | Sensor | Yes, when you receive | When your friend's newest backup arrived |
 | Stored for buddy | Sensor | | How much your friend's backups take up |
 

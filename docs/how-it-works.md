@@ -98,7 +98,7 @@ friend's backup in your own.
 | Your Tailscale network | Your friend's backup can no longer reach you. Your own sending still works |
 | Your friend's Tailscale network | Your sending stops. Receiving still works |
 | Your friend's Home Assistant | Your backups cannot be sent until it is back. Local and other locations are unaffected |
-| Your disk fills up | New uploads are refused and the sensor **Receiving paused** turns on. Deleting and downloading still work, so your friend's retention can make room by itself |
+| Your disk fills up | New uploads are refused and the sensor **Full** turns on. Deleting and downloading still work, so your friend's retention can make room by itself |
 
 Home Assistant reports a failed location for that backup only. The other locations are not affected.
 

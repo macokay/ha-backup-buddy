@@ -158,7 +158,7 @@ async def test_discovered_added_and_shows_entities(hass, friend):
     assert entry.title == "Backup Buddy: Anna"
     states = {state.entity_id: state.state for state in hass.states.async_all()}
     assert states["binary_sensor.backup_buddy_buddy_online"] == "on"
-    assert states["binary_sensor.backup_buddy_receiving_paused"] == "off"
+    assert states["binary_sensor.backup_buddy_full"] == "off"
     assert (
         states["sensor.backup_buddy_last_backup_from_buddy"]
         == "2026-12-15T04:00:00+00:00"
