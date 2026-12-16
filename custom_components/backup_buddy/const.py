@@ -18,13 +18,13 @@ DATA_BACKUP_AGENT_LISTENERS: HassKey[list[Callable[[], None]]] = HassKey(
 NAMES = {
     "en": {
         "buddy_online": "Buddy online",
-        "receiving_paused": "Receiving paused",
+        "receiving_paused": "Full",
         "last_backup": "Last backup from buddy",
         "stored": "Stored for buddy",
     },
     "da": {
         "buddy_online": "Ven online",
-        "receiving_paused": "Modtagelse på pause",
+        "receiving_paused": "Fyldt",
         "last_backup": "Seneste backup fra ven",
         "stored": "Gemt for ven",
     },

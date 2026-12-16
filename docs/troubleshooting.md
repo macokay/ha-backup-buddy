@@ -40,8 +40,8 @@ The message under the backup tells you which of these it is:
 | This backup is not encrypted, so it was not sent | The backup was made without encryption | Turn on encryption for your backups under **Settings → System → Backups**, or leave Backup Buddy out of that one backup |
 | ...only N of M bytes arrived | The line broke during the upload | Try again. The half file was deleted by itself |
 
-The sensors tell the same story: **Buddy online** is off when your friend does not answer, and **Receiving
-paused** is on when you are full.
+The sensors tell the same story: **Buddy online** is off when your friend does not answer, and **Full** is
+on when you have no room left for your friend.
 
 If the add-on itself stops, for example because Tailscale crashed inside it, turn on **Watchdog** on the
 add-on's Info page. Home Assistant then starts it again.
@@ -54,7 +54,7 @@ other. Its settings and Tailscale devices are separate.
 ## My friend's backup is not here, but they say it was sent
 
 - On your page, check **Stored for your friend**. Only complete backups are listed.
-- Check **Receiving paused** and the size limit. When you are full, nothing new is accepted, but your friend can still delete.
+- Check the sensor **Full** and the size limit. When you are full, nothing new is accepted, but your friend can still delete.
 - Your receiving device must be **Connected** when they send.
 
 ## Tailscale says the device is not allowed to use the tag

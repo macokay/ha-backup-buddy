@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.11
+- The sensor "Receiving paused" is now called "Full" ("Fyldt" in Danish), which is what it means. Existing entity IDs and automations are unchanged, new installs get `binary_sensor.backup_buddy_full`. Fixes #14.
+- The add-on log no longer starts with a "config file not found" line. Fixes #15.
+
 ## 0.2.10
 - Fixed two ways for your friend (or anyone with the receive password) to get past the size limit and fill your disk: copying files on your side, and a second request hidden behind the first. Only the actions Backup Buddy uses are accepted now.
 - The receiving side takes at most 32 connections at once and closes a request that takes more than 30 seconds to arrive.

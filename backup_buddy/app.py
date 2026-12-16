@@ -233,6 +233,9 @@ class Buddy:
                 "rclone",
                 "serve",
                 "webdav",
+                # No rclone settings are used, so it should not look for a file.
+                "--config",
+                "/dev/null",
                 str(INBOX),
                 "--addr",
                 f"unix://{FILE_SERVER_SOCKET}",
