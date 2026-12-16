@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.10
+- Fixed two ways for your friend (or anyone with the receive password) to get past the size limit and fill your disk: copying files on your side, and a second request hidden behind the first. Only the actions Backup Buddy uses are accepted now.
+- The receiving side takes at most 32 connections at once and closes a request that takes more than 30 seconds to arrive.
+- The health check fails when the file server no longer answers, so the watchdog restarts the add-on. Fixes #13.
+
 ## 0.2.9
 - A backup that is not encrypted is no longer sent to your friend. It fails with a clear message, since your friend could read it.
 - A pull request that changes what goes into the add-on image now has to raise the version, so a change is never left without a build.

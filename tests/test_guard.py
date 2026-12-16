@@ -14,6 +14,7 @@ import pytest_socket
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "backup_buddy"))
 
+import app  # noqa: E402
 import quota_proxy  # noqa: E402
 
 
@@ -191,6 +192,54 @@ class GuardTest(unittest.TestCase):
             b"PUT /a.tar HTTP/1.1\r\nHost: x\r\nTransfer-Encoding: chunked\r\n\r\n"
         )
         self.assertIn(b"204", ask(self.port, request, b"5\r\nhello\r\n0\r\n\r\n"))
+
+    def test_methods_the_integration_does_not_use_are_refused(self):
+        for method in ("COPY", "MOVE", "MKCOL", "PROPPATCH", "LOCK", "POST"):
+            request = f"{method} /a.tar HTTP/1.1\r\nHost: x\r\n\r\n".encode()
+            self.assertIn(b"405", ask(self.port, request), method)
+        self.assertEqual(self.upstream.seen, [])
+
+    def test_a_request_hidden_behind_bare_line_feeds_is_refused(self):
+        self.room = 0
+        request = (
+            b"GET /a HTTP/1.1\nHost: x\n\nPUT /b HTTP/1.1\r\nContent-Length: 1\r\n\r\n"
+        )
+        self.assertIn(b"400", ask(self.port, request, b"x"))
+        self.assertEqual(self.upstream.seen, [])
+
+    def test_a_request_head_that_is_too_slow_is_dropped(self):
+        self.guard.head_seconds = 0.5
+        with socket.create_connection(("127.0.0.1", self.port), timeout=5) as sock:
+            # One byte at a time, each well within the limit, the whole head is not.
+            started = time.monotonic()
+            try:
+                for byte in b"GET /a HTTP/1.1\r\n":
+                    sock.sendall(bytes([byte]))
+                    time.sleep(0.1)
+                self.assertEqual(sock.recv(100), b"")
+            except OSError:
+                pass
+        self.assertLess(time.monotonic() - started, 4)
+        self.assertEqual(self.upstream.seen, [])
+
+    def test_connections_over_the_limit_are_closed_and_slots_are_given_back(self):
+        self.guard.slots = threading.BoundedSemaphore(2)
+        request = b"GET /a HTTP/1.1\r\nHost: x\r\n\r\n"
+        held = [
+            socket.create_connection(("127.0.0.1", self.port), timeout=5)
+            for _ in range(2)
+        ]
+        time.sleep(0.2)
+        self.assertEqual(ask(self.port, request), b"")
+        self.assertTrue(any("Too many" in line for line in self.logs))
+        for sock in held:
+            sock.close()
+        time.sleep(0.2)
+        self.assertIn(b"204", ask(self.port, request))
+
+    def test_the_health_check_asks_the_file_server(self):
+        self.assertTrue(app.file_server_answers(self.path))
+        self.assertFalse(app.file_server_answers(f"{self.folder.name}/gone.sock"))
 
     def test_garbage_is_ignored(self):
         self.assertEqual(ask(self.port, b"\x00" * 20000), b"")
