@@ -1,3 +1,9 @@
+## 0.2.10
+
+- Your friend can no longer get past the size limit and fill your disk. Only the actions Backup Buddy uses are accepted.
+- A limit on connections, and slow ones are closed.
+- The health check fails when the file server stops answering, so the watchdog restarts the add-on.
+
 ## 0.2.9
 
 - No change to the add-on itself. The integration refuses to send an unencrypted backup.

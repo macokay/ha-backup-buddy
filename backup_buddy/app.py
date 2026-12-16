@@ -74,6 +74,21 @@ def used_bytes(inbox=INBOX):
     return total
 
 
+def file_server_answers(path=FILE_SERVER_SOCKET, timeout=5):
+    """True if the file server replies. Without a password it says 401, which is enough."""
+    try:
+        with socket.socket(socket.AF_UNIX) as sock:
+            sock.settimeout(timeout)
+            sock.connect(path)
+            sock.sendall(
+                b"OPTIONS / HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n"
+            )
+            with sock.makefile("rb") as reply:
+                return reply.readline().startswith(b"HTTP/")
+    except OSError:
+        return False
+
+
 def log(message):
     print(message, flush=True)
 
@@ -386,7 +401,12 @@ def make_handler(buddy):
             url = urlsplit(self.path)
             path = unquote(url.path)
             if path == "/api/health":
-                return self.reply(b'{"ok":true}', "application/json")
+                ok = buddy.webdav is None or file_server_answers()
+                return self.reply(
+                    b'{"ok":true}' if ok else b'{"ok":false}',
+                    "application/json",
+                    200 if ok else 503,
+                )
             if path == "/api/status":
                 return self.send_status()
             if not self.allowed():

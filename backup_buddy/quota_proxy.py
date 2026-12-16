@@ -3,31 +3,46 @@
 The file server listens on a unix socket, so the guard is the only thing in the add-on that
 the friend can reach over Tailscale. Anything else on a TCP port would be open to the friend too.
 
-It reads the first line and headers of each request and nothing else. Writes that do not
-fit are refused with 507 at once. Everything else, including reading and deleting, always
-goes through, so a full disk can be emptied from the other side. The body is passed on as
-bytes, so uploads of any kind (also chunked) are not touched.
+It reads the first line and headers of each request and nothing else. Only the methods the
+integration uses are let through, since others (such as COPY) can fill the disk without
+sending anything. Uploads that do not fit are refused with 507 at once. Reading and deleting
+always go through, so a full disk can be emptied from the other side. The body is passed on
+as bytes, so uploads of any kind (also chunked) are not touched.
 """
 
 import socket
 import socketserver
 import threading
+import time
 
-WRITE_METHODS = {"PUT", "MKCOL", "COPY", "MOVE", "PROPPATCH", "LOCK"}
+ALLOWED_METHODS = {"OPTIONS", "GET", "HEAD", "PROPFIND", "PUT", "DELETE"}
 MAX_HEAD = 16384
-REFUSAL = (
-    b"HTTP/1.1 507 Insufficient Storage\r\n"
-    b"Content-Length: 0\r\nConnection: close\r\n\r\n"
-)
+# How long a whole request head may take to arrive.
+HEAD_SECONDS = 30
 
 
-def read_head(sock):
+def answer(status):
+    return (
+        f"HTTP/1.1 {status}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".encode()
+    )
+
+
+REFUSAL = answer("507 Insufficient Storage")
+
+
+def read_head(sock, seconds=HEAD_SECONDS):
     """Return (head, rest): the request up to the empty line, and what came after it."""
     data = b""
+    deadline = time.monotonic() + seconds
     while b"\r\n\r\n" not in data:
-        if len(data) > MAX_HEAD:
+        left = deadline - time.monotonic()
+        if len(data) > MAX_HEAD or left <= 0:
             return None, b""
-        chunk = sock.recv(4096)
+        sock.settimeout(left)
+        try:
+            chunk = sock.recv(4096)
+        except OSError:
+            return None, b""
         if not chunk:
             return None, b""
         data += chunk
@@ -44,6 +59,15 @@ def parse(head):
         name, _, value = line.partition(":")
         headers[name.strip().lower()] = value.strip()
     return method, headers
+
+
+def plain_lines(head):
+    """True if the head only has CRLF line ends.
+
+    The file server also accepts a bare LF, so it could read a second request inside what
+    the guard sees as one, and that request would not be checked.
+    """
+    return not any(b"\r" in line or b"\n" in line for line in head.split(b"\r\n"))
 
 
 def one_request_only(head):
@@ -98,13 +122,19 @@ def pump(source, target, budget=None, already=0, room=None, every=0):
 class Handler(socketserver.BaseRequestHandler):
     def handle(self):
         client = self.request
-        client.settimeout(600)
-        head, rest = read_head(client)
+        head, rest = read_head(client, self.server.head_seconds)
         if head is None:
             return
+        client.settimeout(600)
+        if not plain_lines(head):
+            client.sendall(answer("400 Bad Request"))
+            return
         method, headers = parse(head)
+        if method not in ALLOWED_METHODS:
+            client.sendall(answer("405 Method Not Allowed"))
+            return
         budget = None
-        if method in WRITE_METHODS:
+        if method == "PUT":
             room = self.server.room()
             length = headers.get("content-length", "")
             if (
@@ -162,9 +192,34 @@ class Guard(socketserver.ThreadingTCPServer):
     daemon_threads = True
     # How much of an upload goes by between two looks at the disk.
     recheck_bytes = 16 * 1024 * 1024
+    # The integration reads four files at once, so this leaves plenty of room.
+    max_connections = 32
+    head_seconds = HEAD_SECONDS
 
     def __init__(self, listen, upstream, room, log=lambda message: None):
         super().__init__(listen, Handler)
         self.upstream = upstream
         self.room = room
         self.log = log
+        self.slots = threading.BoundedSemaphore(self.max_connections)
+        self.busy = False
+
+    def process_request(self, request, client_address):
+        if not self.slots.acquire(blocking=False):
+            if not self.busy:
+                self.log("Too many connections from your friend, new ones are closed.")
+            self.busy = True
+            self.shutdown_request(request)
+            return
+        self.busy = False
+        try:
+            super().process_request(request, client_address)
+        except BaseException:
+            self.slots.release()
+            raise
+
+    def process_request_thread(self, request, client_address):
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            self.slots.release()
