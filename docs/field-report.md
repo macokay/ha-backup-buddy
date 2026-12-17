@@ -43,9 +43,10 @@ These are ideas. Neither of them runs live yet. Replace `notify.mobile_app_your_
 ```
 
 - **Restore, 2026-12-15:** a fresh Home Assistant OS machine was paired as a sender with an invitation code, sent an encrypted backup, was rolled back to an empty state, and restored from the file that the friend's page gave. The user, settings, integration and the app came back, and the app reconnected to the friend by itself. A wrong key was refused.
+- **Receive-only, 2026-12-17:** a fresh Home Assistant OS machine ran Only receive and a second one Only send, paired with the receiver's code. An encrypted backup arrived byte for byte identical and came back identical through the integration. With the limit set to 1 GB and the inbox full, **Full** turned on, the next upload was refused with `upload_failed` and left nothing partial, and after room was freed the next backup was accepted. Deleting a backup from Home Assistant removed it at the receiver, and a request without the password or with a wrong one got 401. The settings were entered directly instead of on the setup page, and the receiver used its own device key instead of a login link.
 - **ARM, 2026-12-15:** the aarch64 image started on an ARM board. The file server answered behind the guard, with a password, and Tailscale offered a login link.
 
 ## Still open
 
-- Receive-only on a live system.
+- Receive-only through the setup page, and the login link on a receiver.
 - Moving a backup over ARM hardware.
