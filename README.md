@@ -160,7 +160,7 @@ ordinary network access from your Home Assistant.
 ## Known Limitations
 
 - A complete restore from a friend's copy has been tested once, on a fresh machine. Keep another copy elsewhere anyway. See [Restore](docs/restore.md).
-- Both ways runs on two real homes, and send-only on a fresh machine. Receive-only is the same code as both ways with sending off, and has only been run in tests.
+- Both ways runs on two real homes, and send-only on a fresh machine. Receive-only has run on a fresh machine too (pairing, receiving, the size limit and deleting a backup), but not through the setup page: the add-on's settings were entered directly there.
 - The add-on image has run on ARM (aarch64), but has not moved a backup there.
 - Your friend can delete your backups. They cannot read them without your encryption key.
 - Uninstalling the add-on deletes what it stores for your friend.
