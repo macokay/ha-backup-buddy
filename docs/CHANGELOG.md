@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.11.2
+- Removed an image file from the integration's `brand` folder that Home Assistant does not use. The Marketplace catalog does not accept it. Backup Buddy works as before.
+
 ## 0.2.11.1
 - No changes to how Backup Buddy works. Released after the repository passed the Marketplace catalog validation with no checks left out.
 - Version numbers now have four parts.
