@@ -1,3 +1,7 @@
+## 0.2.11.1
+
+- No changes to how the app works. New version number only.
+
 ## 0.2.11
 
 - The log no longer starts with a "config file not found" line.

@@ -40,7 +40,7 @@ Conventional Commits: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`. Impera
 
 ## Releases
 
-Maintainers set the version in `manifest.json` and tag `vX.Y.Z` on `main`. The release workflow checks that they match, runs CI, waits for the add-on images and creates the GitHub release. The images are built by the Images workflow when a new add-on version is merged to `main`, so merge first, wait for it to finish, then tag.
+Maintainers set the version in `manifest.json` and tag `vA.B.C.D` on `main`. The release workflow checks that they match, runs CI, waits for the add-on images and creates the GitHub release. The images are built by the Images workflow when a new add-on version is merged to `main`, so merge first, wait for it to finish, then tag.
 
 ## License
 
