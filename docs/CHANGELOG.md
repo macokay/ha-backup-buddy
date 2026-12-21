@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.11.1
+- No changes to how Backup Buddy works. Released after the repository passed the Marketplace catalog validation with no checks left out.
+- Version numbers now have four parts.
+
 ## 0.2.11
 - The sensor "Receiving paused" is now called "Full" ("Fyldt" in Danish), which is what it means. Existing entity IDs and automations are unchanged, new installs get `binary_sensor.backup_buddy_full`. Fixes #14.
 - The add-on log no longer starts with a "config file not found" line. Fixes #15.
