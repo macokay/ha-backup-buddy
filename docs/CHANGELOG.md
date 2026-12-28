@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.11.3
+
+### Security
+- Runtime dependency update: Tailscale 1.106.4 to 1.106.6 in the add-on image.
+
 ## 0.2.11.2
 - Removed an image file from the integration's `brand` folder that Home Assistant does not use. The Marketplace catalog does not accept it. Backup Buddy works as before.
 
