@@ -1,3 +1,7 @@
+## 0.2.11.3
+
+- Tailscale is updated from 1.106.4 to 1.106.6.
+
 ## 0.2.11.2
 
 - No changes to how the app works. New version number only.
