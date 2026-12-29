@@ -29,10 +29,11 @@ a Tailscale account, the other one chooses **only receive** and the first one **
 
 ## 1. Install
 
-1. **Integration.** In Home Assistant, go to **Settings → Marketplace → Add from link**, enter
-   `https://github.com/macokay/ha-backup-buddy`, install **Backup Buddy** and restart Home Assistant.
-2. **Add-on.** Go to **Settings → Apps → App store → ⋮ → Repositories**, add the same address, install
-   **Backup Buddy**, start it and open its **Web UI**.
+1. **Integration.** In Home Assistant, go to **Settings → Marketplace**, search for **Backup Buddy**,
+   install it and restart Home Assistant. Not in the search results? Select **Add from link** and enter
+   `https://github.com/macokay/ha-backup-buddy`.
+2. **Add-on.** Go to **Settings → Apps → App store → ⋮ → Repositories**, add
+   `https://github.com/macokay/ha-backup-buddy`, install **Backup Buddy**, start it and open its **Web UI**.
 
 The first time, the page asks what you want:
 

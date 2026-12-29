@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://www.home-assistant.io/integrations/marketplace/"><img src="https://img.shields.io/badge/Marketplace-Custom-41BDF5.svg" alt="Home Assistant Marketplace: custom repository" /></a>
+  <a href="https://www.home-assistant.io/integrations/marketplace/"><img src="https://img.shields.io/badge/Marketplace-Default-41BDF5.svg" alt="Home Assistant Marketplace: default repository" /></a>
   <a href="https://github.com/macokay/ha-backup-buddy/releases"><img src="https://img.shields.io/github/v/release/macokay/ha-backup-buddy" alt="GitHub release" /></a>
   <a href="https://github.com/macokay/ha-backup-buddy/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License" /></a>
 </p>
@@ -80,10 +80,12 @@ the storage). Install both.
 ### Integration, via the Marketplace
 
 1. In Home Assistant, go to **Settings → Marketplace**.
-2. Select **Add from link** in the upper right corner.
-3. Enter `https://github.com/macokay/ha-backup-buddy` and select **Add**. Home Assistant asks you to connect a GitHub account the first time.
-4. Open **Backup Buddy** in the list and select **Install**.
-5. Restart Home Assistant.
+2. Search for **Backup Buddy**. Home Assistant asks you to connect a GitHub account the first time.
+3. Open **Backup Buddy** and select **Install**.
+4. Restart Home Assistant.
+
+Not in the search results? Select **Add from link** in the upper right corner, enter
+`https://github.com/macokay/ha-backup-buddy` and select **Add**.
 
 ### Add-on
 
