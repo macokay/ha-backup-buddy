@@ -18,6 +18,11 @@
   <a href="https://www.buymeacoffee.com/macokay"><img src="https://img.shields.io/badge/Buy%20Me%20A%20Coffee-%23FFDD00.svg?logo=buy-me-a-coffee&logoColor=black" alt="Buy Me A Coffee" /></a>
 </p>
 
+> [!IMPORTANT]
+> **Installing the integration is not enough.** Backup Buddy also needs its add-on, which the Marketplace
+> does not install. Go to **Settings → Apps → App store → ⋮ → Repositories**, add
+> `https://github.com/macokay/ha-backup-buddy`, then install and start **Backup Buddy**.
+
 ---
 
 ## Features
